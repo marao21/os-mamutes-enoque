@@ -47,7 +47,7 @@ function RadioPage() {
           return (
             <li key={s.id}>
               <button
-                onClick={() => (current?.id === s.id ? toggle() : play(s))}
+                onClick={() => choose(s)}
                 className={`flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left ${current?.id === s.id ? "border-primary" : "border-border"}`}
               >
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
