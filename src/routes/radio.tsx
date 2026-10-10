@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Pause, Play, Radio, Search } from "lucide-react";
 import { Page } from "@/components/Shell";
