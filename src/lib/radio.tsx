@@ -1,5 +1,8 @@
+import { Pause, Play } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { useOverride } from "@/lib/overrides";
+import logo from "@/assets/mamutes-logo.png.asset.json";
 
 export type Station = { id: string; name: string; url: string };
 
@@ -67,8 +70,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     a.play().catch(() => setStatus("error"));
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: s.name, artist: "Rádio Mamutes",
-        artwork: [{ src: "/icon-192-v2.png", sizes: "192x192", type: "image/png" }],
+        title: s.name,
+        artist: "Rádio Mamutes — Louvor que fortalece a fé",
+        album: "Ao vivo",
+        artwork: [
+          { src: "/mamutes-logo-transparent-256.png", sizes: "256x256", type: "image/png" },
+          { src: "/icon-192-v2.png", sizes: "192x192", type: "image/png" },
+        ],
       });
       navigator.mediaSession.setActionHandler("play", () => void a.play());
       navigator.mediaSession.setActionHandler("pause", () => a.pause());
@@ -97,20 +105,56 @@ export function RadioProvider({ children }: { children: ReactNode }) {
 function MiniPlayer() {
   const { current, status, toggle, stop } = useRadio();
   if (!current) return null;
-  const playing = status === "playing" || status === "loading";
+  const on = status === "playing" || status === "loading";
+  const liveLabel = status === "loading" ? "Conectando" : status === "error" ? "Fora do ar" : on ? "Ao vivo" : "Pausada";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-4 py-2 backdrop-blur" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
-      <div className="mx-auto flex max-w-3xl items-center gap-3">
-        <a href="/radio" className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gold">📻 Rádio Mamutes</p>
-          <p className="truncate text-sm font-semibold text-foreground">
-            {current.name}{status === "loading" ? " · carregando…" : status === "error" ? " · fora do ar" : ""}
+    <div
+      className="fixed inset-x-0 bottom-0 z-50 px-2"
+      style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
+    >
+      <div className="radio-card mx-auto flex max-w-3xl items-center gap-3 rounded-2xl p-2.5">
+        <Link to="/radio" className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-black/40">
+          <img src={logo.url} alt="" className="h-full w-full object-cover" />
+        </Link>
+        <Link to="/radio" className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest radio-gold-text">
+            📡 Rádio Mamutes
           </p>
-        </a>
-        <button onClick={toggle} aria-label={playing ? "Pausar" : "Tocar"} className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
-          {playing ? "❚❚" : "▶"}
+          <p className="truncate font-display text-lg uppercase leading-tight radio-title">
+            {current.name}
+            {status === "loading" ? " · carregando…" : status === "error" ? " · fora do ar" : ""}
+          </p>
+          <p className="truncate text-xs radio-sub">Louvor que fortalece a fé</p>
+          <span className="radio-live mt-1 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase">
+            <span className={`h-1.5 w-1.5 rounded-full ${status === "error" ? "bg-black/40" : "bg-white"}`} />
+            {liveLabel}
+          </span>
+        </Link>
+        {on && (
+          <span className="radio-wave hidden h-7 items-end gap-[3px] sm:flex" aria-hidden="true">
+            {[0.5, 0.9, 0.65, 1, 0.7, 0.95, 0.55].map((d, i) => (
+              <span
+                key={i}
+                className="w-[3px] rounded-full bg-[oklch(0.85_0.13_90)]"
+                style={{ height: "100%", animationDelay: `${d}s`, animationDuration: `${0.8 + d * 0.5}s` }}
+              />
+            ))}
+          </span>
+        )}
+        <button
+          onClick={toggle}
+          aria-label={on ? "Pausar" : "Tocar"}
+          className="radio-play grid h-12 w-12 shrink-0 place-items-center rounded-full"
+        >
+          {on ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
         </button>
-        <button onClick={stop} aria-label="Parar rádio" className="grid h-10 w-10 place-items-center rounded-full border border-border text-foreground">■</button>
+        <button
+          onClick={stop}
+          aria-label="Parar rádio"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[oklch(0.7_0.12_85/0.5)] text-[oklch(0.85_0.13_90)]"
+        >
+          <span className="block h-2.5 w-2.5 rounded-[2px] bg-current" />
+        </button>
       </div>
     </div>
   );
