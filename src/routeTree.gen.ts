@@ -17,6 +17,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as OfertaRouteImport } from './routes/oferta'
 import { Route as PecadoRouteImport } from './routes/pecado'
 import { Route as PlanoRouteImport } from './routes/plano'
+import { Route as RadioRouteImport } from './routes/radio'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TempoComDeusRouteImport } from './routes/tempo-com-deus'
 import { Route as PSlugRouteImport } from './routes/p.$slug'
@@ -61,6 +62,11 @@ const PlanoRoute = PlanoRouteImport.update({
   path: '/plano',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RadioRoute = RadioRouteImport.update({
+  id: '/radio',
+  path: '/radio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/oferta': typeof OfertaRoute
   '/pecado': typeof PecadoRoute
   '/plano': typeof PlanoRoute
+  '/radio': typeof RadioRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tempo-com-deus': typeof TempoComDeusRoute
   '/p/$slug': typeof PSlugRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/oferta': typeof OfertaRoute
   '/pecado': typeof PecadoRoute
   '/plano': typeof PlanoRoute
+  '/radio': typeof RadioRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tempo-com-deus': typeof TempoComDeusRoute
   '/p/$slug': typeof PSlugRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/oferta': typeof OfertaRoute
   '/pecado': typeof PecadoRoute
   '/plano': typeof PlanoRoute
+  '/radio': typeof RadioRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tempo-com-deus': typeof TempoComDeusRoute
   '/p/$slug': typeof PSlugRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/oferta'
     | '/pecado'
     | '/plano'
+    | '/radio'
     | '/reset-password'
     | '/tempo-com-deus'
     | '/p/$slug'
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/oferta'
     | '/pecado'
     | '/plano'
+    | '/radio'
     | '/reset-password'
     | '/tempo-com-deus'
     | '/p/$slug'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/oferta'
     | '/pecado'
     | '/plano'
+    | '/radio'
     | '/reset-password'
     | '/tempo-com-deus'
     | '/p/$slug'
@@ -168,6 +180,7 @@ export interface RootRouteChildren {
   OfertaRoute: typeof OfertaRoute
   PecadoRoute: typeof PecadoRoute
   PlanoRoute: typeof PlanoRoute
+  RadioRoute: typeof RadioRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TempoComDeusRoute: typeof TempoComDeusRoute
   PSlugRoute: typeof PSlugRoute
@@ -231,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/radio': {
+      id: '/radio'
+      path: '/radio'
+      fullPath: '/radio'
+      preLoaderRoute: typeof RadioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -264,6 +284,7 @@ const rootRouteChildren: RootRouteChildren = {
   OfertaRoute: OfertaRoute,
   PecadoRoute: PecadoRoute,
   PlanoRoute: PlanoRoute,
+  RadioRoute: RadioRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TempoComDeusRoute: TempoComDeusRoute,
   PSlugRoute: PSlugRoute,

@@ -17,6 +17,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { InstallGate } from "../components/InstallGate";
 import { PrayerTimerProvider } from "../lib/prayer-timer";
+import { RadioProvider } from "../lib/radio";
 
 function NotFoundComponent() {
   return (
@@ -172,9 +173,11 @@ function RootComponent() {
         <StoreProvider>
           <DailyDevotionalGreeting />
           <PrayerTimerProvider>
-            <InstallGate>
-              <Outlet />
-            </InstallGate>
+            <RadioProvider>
+              <InstallGate>
+                <Outlet />
+              </InstallGate>
+            </RadioProvider>
           </PrayerTimerProvider>
           <Toaster />
         </StoreProvider>
