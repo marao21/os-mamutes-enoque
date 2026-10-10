@@ -36,10 +36,17 @@ export const useRadio = () => {
 const isHls = (u: string) => /\.m3u8(\?|$)/i.test(u);
 
 export function RadioProvider({ children }: { children: ReactNode }) {
+  const stations = useStations();
   const audio = useRef<HTMLAudioElement | null>(null);
   const hls = useRef<{ destroy: () => void } | null>(null);
   const [current, setCurrent] = useState<Station | null>(null);
   const [status, setStatus] = useState<Status>("idle");
+  const [volume, setVolumeState] = useState(1);
+
+  const setVolume = useCallback((v: number) => {
+    setVolumeState(v);
+    if (audio.current) audio.current.volume = v;
+  }, []);
 
   useEffect(() => {
     const a = new Audio();
