@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Pause, Play, Radio, SkipBack, SkipForward, Volume1, Volume2, X } from "lucide-react";
 import { useOverride } from "@/lib/overrides";
 
 export type Station = { id: string; name: string; url: string };
@@ -22,10 +21,7 @@ export function useStations(): Station[] {
 }
 
 type Status = "idle" | "loading" | "playing" | "paused" | "error";
-type Ctx = {
-  current: Station | null; status: Status; play: (s: Station) => void; toggle: () => void; stop: () => void;
-  skip: (dir: 1 | -1) => void; volume: number; setVolume: (v: number) => void;
-};
+type Ctx = { current: Station | null; status: Status; play: (s: Station) => void; toggle: () => void; stop: () => void };
 const RadioCtx = createContext<Ctx | null>(null);
 export const useRadio = () => {
   const c = useContext(RadioCtx);
@@ -36,19 +32,10 @@ export const useRadio = () => {
 const isHls = (u: string) => /\.m3u8(\?|$)/i.test(u);
 
 export function RadioProvider({ children }: { children: ReactNode }) {
-  const stations = useStations();
   const audio = useRef<HTMLAudioElement | null>(null);
   const hls = useRef<{ destroy: () => void } | null>(null);
   const [current, setCurrent] = useState<Station | null>(null);
   const [status, setStatus] = useState<Status>("idle");
-  const [volume, setVolumeState] = useState(1);
-
-  const setVolume = useCallback((v: number) => {
-    setVolumeState(v);
-    if (audio.current) audio.current.volume = v;
-  }, []);
-  const volumeRef = useRef(volume);
-  volumeRef.current = volume;
 
   useEffect(() => {
     const a = new Audio();
@@ -67,7 +54,6 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     hls.current?.destroy(); hls.current = null;
     setCurrent(s); setStatus("loading");
     a.pause();
-    a.volume = volumeRef.current;
     if (isHls(s.url) && !a.canPlayType("application/vnd.apple.mpegurl")) {
       const { default: Hls } = await import("hls.js");
       if (!Hls.isSupported()) { setStatus("error"); return; }
@@ -105,98 +91,26 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     if (a.paused) play(current); else a.pause();
   }, [current, play]);
 
-  const skip = useCallback((dir: 1 | -1) => {
-    if (!stations.length) return;
-    const idx = current ? stations.findIndex((s) => s.id === current.id) : -1;
-    const next = stations[(idx + dir + stations.length) % stations.length];
-    if (!next) return;
-    play(next);
-  }, [current, play, stations]);
-
-  return (
-    <RadioCtx.Provider value={{ current, status, play, toggle, stop, skip, volume, setVolume }}>
-      {children}
-      <MiniPlayer />
-    </RadioCtx.Provider>
-  );
+  return <RadioCtx.Provider value={{ current, status, play, toggle, stop }}>{children}<MiniPlayer /></RadioCtx.Provider>;
 }
 
-const BARS = [30, 55, 80, 100, 70, 45, 90, 60, 35, 75, 50, 85, 40, 65, 30, 55];
-
 function MiniPlayer() {
-  const { current, status, toggle, stop, skip, volume, setVolume } = useRadio();
+  const { current, status, toggle, stop } = useRadio();
   if (!current) return null;
   const playing = status === "playing" || status === "loading";
-  const state = status === "loading" ? " · carregando…" : status === "error" ? " · fora do ar" : "";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 px-3" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-      <div className="mx-auto max-w-3xl rounded-2xl border border-gold bg-hero p-4 shadow-elevated">
-        <div className="flex items-center gap-3">
-          <img src="/mamutes-logo-transparent-256.png" alt="Rádio Mamutes" className="h-16 w-16 shrink-0 rounded-xl object-contain" />
-          <div className="min-w-0 flex-1">
-            <a href="/radio" className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Radio className="h-3.5 w-3.5" /> Rádio Mamutes
-            </a>
-            <p className="truncate font-display text-lg font-bold uppercase leading-tight text-foreground">{current.name}</p>
-            <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-destructive px-2.5 py-0.5 text-[10px] font-bold uppercase text-destructive-foreground">
-              <span className={`h-1.5 w-1.5 rounded-full bg-destructive-foreground ${playing ? "animate-pulse" : ""}`} />
-              Ao vivo{state}
-            </span>
-          </div>
-          <div aria-hidden className="hidden h-10 items-end gap-[3px] sm:flex">
-            {BARS.map((h, i) => (
-              <span
-                key={i}
-                className={`w-1 rounded-full bg-gold ${playing ? "animate-pulse" : "opacity-40"}`}
-                style={{ height: `${h}%`, animationDelay: `${(i % 6) * 0.12}s` }}
-              />
-            ))}
-          </div>
-          <button
-            onClick={stop}
-            aria-label="Parar rádio"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="mt-3 flex items-center gap-2">
-          <Volume1 className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={volume}
-            onChange={(e) => setVolume(Number(e.target.value))}
-            aria-label="Volume"
-            className="h-1.5 w-full accent-primary"
-          />
-          <Volume2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </div>
-        <div className="mt-2 flex items-center justify-center gap-8">
-          <button
-            onClick={() => skip(-1)}
-            aria-label="Rádio anterior"
-            className="grid h-11 w-11 place-items-center rounded-full text-foreground hover:bg-muted"
-          >
-            <SkipBack className="h-6 w-6" fill="currentColor" />
-          </button>
-          <button
-            onClick={toggle}
-            aria-label={playing ? "Pausar" : "Tocar"}
-            className="grid h-16 w-16 place-items-center rounded-full bg-gold text-gold-foreground"
-          >
-            {playing ? <Pause className="h-7 w-7" /> : <Play className="h-7 w-7 translate-x-0.5" />}
-          </button>
-          <button
-            onClick={() => skip(1)}
-            aria-label="Próxima rádio"
-            className="grid h-11 w-11 place-items-center rounded-full text-foreground hover:bg-muted"
-          >
-            <SkipForward className="h-6 w-6" fill="currentColor" />
-          </button>
-        </div>
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-4 py-2 backdrop-blur" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
+      <div className="mx-auto flex max-w-3xl items-center gap-3">
+        <a href="/radio" className="min-w-0 flex-1">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-gold">📻 Rádio Mamutes</p>
+          <p className="truncate text-sm font-semibold text-foreground">
+            {current.name}{status === "loading" ? " · carregando…" : status === "error" ? " · fora do ar" : ""}
+          </p>
+        </a>
+        <button onClick={toggle} aria-label={playing ? "Pausar" : "Tocar"} className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
+          {playing ? "❚❚" : "▶"}
+        </button>
+        <button onClick={stop} aria-label="Parar rádio" className="grid h-10 w-10 place-items-center rounded-full border border-border text-foreground">■</button>
       </div>
     </div>
   );
