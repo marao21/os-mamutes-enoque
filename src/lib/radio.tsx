@@ -22,7 +22,10 @@ export function useStations(): Station[] {
 }
 
 type Status = "idle" | "loading" | "playing" | "paused" | "error";
-type Ctx = { current: Station | null; status: Status; play: (s: Station) => void; toggle: () => void; stop: () => void };
+type Ctx = {
+  current: Station | null; status: Status; play: (s: Station) => void; toggle: () => void; stop: () => void;
+  skip: (dir: 1 | -1) => void; volume: number; setVolume: (v: number) => void;
+};
 const RadioCtx = createContext<Ctx | null>(null);
 export const useRadio = () => {
   const c = useContext(RadioCtx);
