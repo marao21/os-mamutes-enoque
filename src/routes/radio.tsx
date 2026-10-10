@@ -20,10 +20,16 @@ export const Route = createFileRoute("/radio")({
 });
 
 function RadioPage() {
+  const navigate = useNavigate({ from: "/radio" });
   const stations = useStations();
   const { current, status, play, toggle } = useRadio();
   const [q, setQ] = useState("");
   const list = stations.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const choose = (s: (typeof stations)[number]) => {
+    if (current?.id === s.id) { toggle(); return; }
+    play(s);
+    navigate({ to: "/" });
+  };
   return (
     <Page title="Rádio Mamutes">
       <section className="mb-4 rounded-2xl border border-gold bg-hero p-4 text-center">
