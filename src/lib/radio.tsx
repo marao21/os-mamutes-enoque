@@ -67,8 +67,11 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     a.play().catch(() => setStatus("error"));
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: s.name, artist: "Rádio Mamutes",
-        artwork: [{ src: "/icon-192-v2.png", sizes: "192x192", type: "image/png" }],
+        title: s.name, artist: "Rádio Mamutes", album: "Louvor que fortalece a fé",
+        artwork: [
+          { src: "/radio-artwork-v2.png", sizes: "512x512", type: "image/png" },
+          { src: "/radio-artwork-v2.png", sizes: "192x192", type: "image/png" },
+        ],
       });
       navigator.mediaSession.setActionHandler("play", () => void a.play());
       navigator.mediaSession.setActionHandler("pause", () => a.pause());
