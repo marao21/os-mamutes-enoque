@@ -1,3 +1,4 @@
+import { Pause, Play } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useOverride } from "@/lib/overrides";
