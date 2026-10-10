@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Pause, Play, Radio, Search } from "lucide-react";
 import { Page } from "@/components/Shell";
@@ -20,10 +20,16 @@ export const Route = createFileRoute("/radio")({
 });
 
 function RadioPage() {
+  const navigate = useNavigate({ from: "/radio" });
   const stations = useStations();
   const { current, status, play, toggle } = useRadio();
   const [q, setQ] = useState("");
   const list = stations.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const choose = (s: (typeof stations)[number]) => {
+    if (current?.id === s.id) { toggle(); return; }
+    play(s);
+    navigate({ to: "/" });
+  };
   return (
     <Page title="Rádio Mamutes">
       <section className="mb-4 rounded-2xl border border-gold bg-hero p-4 text-center">
@@ -41,7 +47,7 @@ function RadioPage() {
           return (
             <li key={s.id}>
               <button
-                onClick={() => (current?.id === s.id ? toggle() : play(s))}
+                onClick={() => choose(s)}
                 className={`flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left ${current?.id === s.id ? "border-primary" : "border-border"}`}
               >
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
