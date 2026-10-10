@@ -105,7 +105,19 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     if (a.paused) play(current); else a.pause();
   }, [current, play]);
 
-  return <RadioCtx.Provider value={{ current, status, play, toggle, stop }}>{children}<MiniPlayer /></RadioCtx.Provider>;
+  const skip = useCallback((dir: 1 | -1) => {
+    if (!stations.length) return;
+    const idx = current ? stations.findIndex((s) => s.id === current.id) : -1;
+    const next = stations[(idx + dir + stations.length) % stations.length];
+    play(next);
+  }, [current, play, stations]);
+
+  return (
+    <RadioCtx.Provider value={{ current, status, play, toggle, stop, skip, volume, setVolume }}>
+      {children}
+      <MiniPlayer />
+    </RadioCtx.Provider>
+  );
 }
 
 function MiniPlayer() {
