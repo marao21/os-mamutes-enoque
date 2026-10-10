@@ -109,6 +109,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     if (!stations.length) return;
     const idx = current ? stations.findIndex((s) => s.id === current.id) : -1;
     const next = stations[(idx + dir + stations.length) % stations.length];
+    if (!next) return;
     play(next);
   }, [current, play, stations]);
 
