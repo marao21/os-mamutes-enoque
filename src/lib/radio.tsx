@@ -47,6 +47,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     setVolumeState(v);
     if (audio.current) audio.current.volume = v;
   }, []);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
 
   useEffect(() => {
     const a = new Audio();
