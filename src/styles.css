@@ -185,6 +185,7 @@
 
 @theme inline {
   --color-gold: var(--gold);
+  --color-gold-foreground: oklch(0.22 0.03 75);
   --color-blue: var(--blue);
   --color-blue-foreground: var(--blue-foreground);
   --color-success: var(--success);
