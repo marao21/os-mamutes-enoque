@@ -65,6 +65,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     hls.current?.destroy(); hls.current = null;
     setCurrent(s); setStatus("loading");
     a.pause();
+    a.volume = volumeRef.current;
     if (isHls(s.url) && !a.canPlayType("application/vnd.apple.mpegurl")) {
       const { default: Hls } = await import("hls.js");
       if (!Hls.isSupported()) { setStatus("error"); return; }
