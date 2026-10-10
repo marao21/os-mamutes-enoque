@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BOOKS } from "@/lib/bible";
+import { DEFAULT_STATIONS, useStations, type Station } from "@/lib/radio";
 import { PLAN_180_RAW } from "@/lib/plan-data";
 import {
   DEFAULT_PECADO, TEXT_FIELDS, resetOverride, useOverride, usePecadoDays, usePlanRaw,
@@ -16,13 +17,14 @@ const SECTIONS = [
   { id: "textos", label: "Textos das abas" },
   { id: "pecado", label: "Pecado (dias)" },
   { id: "plano", label: "Plano de leitura" },
+  { id: "radio", label: "Rádios" },
 ] as const;
 
 export function OriginalContentEditor() {
   const [sec, setSec] = useState<(typeof SECTIONS)[number]["id"]>("textos");
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-secondary p-1">
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 rounded-xl border border-border bg-secondary p-1">
         {SECTIONS.map((s) => (
           <button key={s.id} onClick={() => setSec(s.id)}
             className={`rounded-lg px-2 py-2 text-xs font-bold ${sec === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
@@ -33,6 +35,7 @@ export function OriginalContentEditor() {
       {sec === "textos" && <TextsEditor />}
       {sec === "pecado" && <PecadoEditor />}
       {sec === "plano" && <PlanEditor />}
+      {sec === "radio" && <RadioEditor />}
     </div>
   );
 }
@@ -154,6 +157,38 @@ function PlanEditor() {
         <Button variant="outline" onClick={reset}>Restaurar original</Button>
       </div>
       {plan === PLAN_180_RAW && <p className="text-xs text-muted-foreground">Usando o plano original.</p>}
+    </div>
+  );
+}
+
+function RadioEditor() {
+  const current = useStations();
+  const save = useSaveOverride();
+  const reset = useResetter("radios");
+  const [list, setList] = useState<Station[]>(current);
+  useEffect(() => { setList(current); }, [current]);
+  const upd = (i: number, p: Partial<Station>) => setList(list.map((s, j) => (j === i ? { ...s, ...p } : s)));
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">Coloque o nome e o link do player da rádio (links .m3u8, /listen, /live etc.).</p>
+      {list.map((s, i) => (
+        <div key={s.id} className="rounded-xl border border-border bg-card p-3 space-y-2">
+          <div className="flex items-center gap-2">
+            <Input value={s.name} placeholder="Nome da rádio" onChange={(e) => upd(i, { name: e.target.value })} />
+            <Button size="icon" variant="ghost" aria-label="Remover rádio" onClick={() => setList(list.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+          </div>
+          <Input value={s.url} placeholder="https://…" onChange={(e) => upd(i, { url: e.target.value.trim() })} />
+        </div>
+      ))}
+      <Button variant="outline" onClick={() => setList([...list, { id: crypto.randomUUID(), name: "", url: "" }])}><Plus className="h-4 w-4" /> Adicionar rádio</Button>
+      <div className="flex gap-2">
+        <Button onClick={async () => {
+          const clean = list.filter((s) => s.name.trim() && /^https:\/\//.test(s.url));
+          if (clean.length !== list.length) { toast.error("Cada rádio precisa de nome e link começando com https://"); return; }
+          try { await save("radios", clean); toast.success("Rádios salvas"); } catch (e) { toast.error((e as Error).message); }
+        }}>Salvar rádios</Button>
+        <Button variant="outline" onClick={reset}>Restaurar original ({DEFAULT_STATIONS.length})</Button>
+      </div>
     </div>
   );
 }
