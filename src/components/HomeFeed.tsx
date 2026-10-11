@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Megaphone, PlayCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -82,10 +82,20 @@ export function Avisos() {
   );
 }
 
+// Sem controles: o áudio toca sozinho quando o popup aparece e para ao fechar.
 function AvisoAudio({ id }: { id: string }) {
   const { data } = useOverride<{ audio?: string }>(`aviso_audio_${id}`);
+  const ref = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!data?.audio || !el) return;
+    el.loop = true;
+    el.play().catch(() => {
+      /* navegador bloqueou o autoplay — fica sem som */
+    });
+  }, [data?.audio]);
   if (!data?.audio) return null;
-  return <audio controls src={data.audio} className="mx-auto mt-4 w-full" />;
+  return <audio ref={ref} src={data.audio} loop className="hidden" />;
 }
 
 export function HomeFeed() {
