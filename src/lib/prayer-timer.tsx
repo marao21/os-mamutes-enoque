@@ -39,8 +39,15 @@ let keepAliveSrc: string | null = null;
 let alarmSrc: string | null = null;
 let audio: HTMLAudioElement | null = null;
 
+const ARTWORK = [
+  { src: "/tempo-artwork.jpg", sizes: "512x512", type: "image/jpeg" },
+  { src: "/tempo-artwork.jpg", sizes: "192x192", type: "image/jpeg" },
+];
+
 function sources() {
-  if (!keepAliveSrc) keepAliveSrc = wavUrl(2, (t) => Math.sin(2 * Math.PI * 200 * t) * 0.0015);
+  // 12s loop: Android only shows the lock-screen card for media longer than ~5s.
+  // A very soft low tone counts as "audible", so the phone keeps the app awake in background.
+  if (!keepAliveSrc) keepAliveSrc = wavUrl(12, (t) => Math.sin(2 * Math.PI * 180 * t) * 0.004);
   if (!alarmSrc)
     alarmSrc = wavUrl(1.6, (t) => {
       const p = t % 0.4;
@@ -57,10 +64,26 @@ function getAudio() {
   return audio;
 }
 
+function setCard(title: string, artist: string, playing: boolean) {
+  try {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: "Os Mamutes", artwork: ARTWORK });
+    navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+  } catch { /* ignore */ }
+}
+
+function setCardPosition(durationMs: number, remainingMs: number) {
+  try {
+    const d = durationMs / 1000;
+    const pos = Math.min(d, Math.max(0, (durationMs - remainingMs) / 1000));
+    navigator.mediaSession?.setPositionState?.({ duration: d, position: pos, playbackRate: 1 });
+  } catch { /* ignore */ }
+}
+
 function playKeepAlive() {
   sources();
   const a = getAudio();
-  a.src = keepAliveSrc!;
+  if (a.src !== keepAliveSrc) a.src = keepAliveSrc!;
   a.volume = 1;
   void a.play().catch(() => {});
 }
@@ -71,11 +94,7 @@ function playAlarm() {
   a.src = alarmSrc!;
   a.volume = 1;
   void a.play().catch(() => {});
-  try {
-    if ("mediaSession" in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: "Tempo com Deus terminou", artist: "Os Mamutes" });
-    }
-  } catch { /* ignore */ }
+  setCard("⏰ Tempo com Deus terminou", "Toque para parar o alarme", true);
 }
 
 function stopAudio() {
@@ -84,6 +103,12 @@ function stopAudio() {
     audio.removeAttribute("src");
     audio.load();
   }
+  try {
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = "none";
+    }
+  } catch { /* ignore */ }
 }
 
 async function showEndNotification() {
