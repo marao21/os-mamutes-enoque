@@ -6,6 +6,7 @@ import { usePublished, youtubeId, type Announcement, type Video } from "@/lib/co
 import { SYSTEM_TABS } from "@/lib/system-pages";
 import { BOOKS } from "@/lib/bible";
 import { useOverride } from "@/lib/overrides";
+import avisoDefaultAsset from "@/assets/aviso-mamute.mp3.asset.json";
 
 const DISMISS_KEY = "mamutes-avisos-fechados";
 // Assinatura muda se o líder editar o aviso, então ele volta a aparecer.
@@ -72,7 +73,7 @@ export function Avisos() {
                   {a.body}
                 </p>
               )}
-              <AvisoAudio id={a.id} />
+              <AvisoAudio id={a.id} playDefault={visible[0]?.id === a.id} />
               {a.link_url && <AvisoLink url={a.link_url} variant="popup" />}
             </article>
           ))}
@@ -83,19 +84,22 @@ export function Avisos() {
 }
 
 // Sem controles: o áudio toca sozinho quando o popup aparece e para ao fechar.
-function AvisoAudio({ id }: { id: string }) {
+// Todo aviso toca o áudio padrão do líder; se o aviso tiver um áudio próprio
+// (enviado no Painel do Líder), ele toca no lugar do padrão.
+function AvisoAudio({ id, playDefault }: { id: string; playDefault: boolean }) {
   const { data } = useOverride<{ audio?: string }>(`aviso_audio_${id}`);
   const ref = useRef<HTMLAudioElement>(null);
+  const src = data?.audio ?? (playDefault ? avisoDefaultAsset.url : null);
   useEffect(() => {
     const el = ref.current;
-    if (!data?.audio || !el) return;
+    if (!src || !el) return;
     el.loop = true;
     el.play().catch(() => {
       /* navegador bloqueou o autoplay — fica sem som */
     });
-  }, [data?.audio]);
-  if (!data?.audio) return null;
-  return <audio ref={ref} src={data.audio} loop className="hidden" />;
+  }, [src]);
+  if (!src) return null;
+  return <audio ref={ref} src={src} loop className="hidden" />;
 }
 
 export function HomeFeed() {
