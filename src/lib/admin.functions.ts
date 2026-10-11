@@ -42,20 +42,33 @@ export const createAdmin = createServerFn({ method: "POST" })
       .maybeSingle();
 
     let userId: string | null = prof?.id ?? null;
-    let existed = !!userId;
+    const existed = true;
 
+    // Not in profiles (ex.: Gmail sign-in or old account): search the auth accounts.
     if (!userId) {
-      if (data.password.length < 6)
-        throw new Error("Email novo: informe uma senha com pelo menos 6 caracteres.");
-      const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-        email,
-        password: data.password,
-        email_confirm: true,
-      });
-      if (!created?.user) throw new Error(error?.message ?? "Não foi possível criar a conta.");
-      userId = created.user.id;
-      existed = false;
+      for (let page = 1; page <= 50 && !userId; page++) {
+        const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({
+          page,
+          perPage: 1000,
+        });
+        if (error) throw new Error(error.message);
+        const found = list.users.find((u) => (u.email ?? "").toLowerCase() === email);
+        if (found) {
+          userId = found.id;
+          // Repair the missing profile so the email shows up in the list next time.
+          await supabaseAdmin
+            .from("profiles")
+            .upsert({ id: found.id, email }, { onConflict: "id" });
+        }
+        if (list.users.length < 1000) break;
+      }
     }
+
+    // Never create accounts or set passwords: the person keeps their own login.
+    if (!userId)
+      throw new Error(
+        "Esse email ainda não tem cadastro no app. Peça para a pessoa se cadastrar (email e senha ou Gmail) e depois torne admin.",
+      );
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const roles = supabaseAdmin.from("user_roles") as any;
