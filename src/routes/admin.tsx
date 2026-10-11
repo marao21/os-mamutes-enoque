@@ -232,6 +232,7 @@ function AvisosTab() {
   const [bookIdx, setBookIdx] = useState(0);
   const [chapter, setChapter] = useState(1);
   const [pages, setPages] = useState<CustomPage[]>([]);
+  const [audio, setAudio] = useState<string | null>(null);
   const load = useCallback(
     () =>
       db
@@ -319,19 +320,48 @@ function AvisosTab() {
           {linkLabel && (
             <p className="text-xs text-muted-foreground">O aviso vai abrir: {linkLabel}</p>
           )}
+          <Label className="text-sm">Áudio do aviso (opcional, até 2 MB)</Label>
+          <Input
+            type="file"
+            accept="audio/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              if (!f.type.startsWith("audio/")) return void toast.error("Escolha um arquivo de áudio");
+              if (f.size > 2_000_000) return void toast.error("O áudio precisa ter no máximo 2 MB");
+              const r = new FileReader();
+              r.onload = () => setAudio(String(r.result));
+              r.readAsDataURL(f);
+            }}
+          />
+          {audio && (
+            <div className="space-y-1">
+              <audio controls src={audio} className="w-full" />
+              <Button variant="outline" size="sm" onClick={() => setAudio(null)}>Remover áudio</Button>
+            </div>
+          )}
           <Button
             className="w-full"
             disabled={!title.trim()}
             onClick={async () => {
-              const { error } = await db
+              const { data: row, error } = await db
                 .from("announcements")
-                .insert({ title: title.trim(), body: body.trim() || null, link_url: linkUrl || null });
+                .insert({ title: title.trim(), body: body.trim() || null, link_url: linkUrl || null })
+                .select("id")
+                .single();
               if (fail(error)) return;
+              if (audio && row?.id) {
+                const { error: e2 } = await db
+                  .from("content_overrides")
+                  .upsert({ key: `aviso_audio_${row.id}`, data: { audio } });
+                if (e2) toast.error("Aviso salvo, mas o áudio falhou: " + e2.message);
+              }
               setTitle("");
               setBody("");
               setLinkType("");
               setBookIdx(0);
               setChapter(1);
+              setAudio(null);
               toast.success("Aviso publicado");
               void load();
             }}
