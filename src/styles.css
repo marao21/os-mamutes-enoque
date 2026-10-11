@@ -277,3 +277,26 @@ body,
     animation: none;
   }
 }
+
+/* Popup do aviso com o logo dos Mamutes */
+@keyframes avisos-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-gold, #d4a017) 30%, transparent),
+      0 24px 60px -20px rgb(0 0 0 / 0.65);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--color-gold, #d4a017) 55%, transparent),
+      0 24px 60px -20px rgb(0 0 0 / 0.65);
+  }
+}
+.avisos-popup {
+  animation: avisos-glow 2.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .avisos-popup {
+    animation: none;
+  }
+}

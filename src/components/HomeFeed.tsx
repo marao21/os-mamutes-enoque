@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Megaphone, PlayCircle, X } from "lucide-react";
+import { ChevronRight, Megaphone, PlayCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { usePublished, youtubeId, type Announcement, type Video } from "@/lib/content";
 import { SYSTEM_TABS } from "@/lib/system-pages";
@@ -18,6 +18,7 @@ function sig(a: Announcement) {
 export function Avisos() {
   const avisos = usePublished<Announcement>("announcements", "created_at", false);
   const [closed, setClosed] = useState<string[] | null>(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     try {
       setClosed(JSON.parse(localStorage.getItem(DISMISS_KEY) ?? "[]"));
@@ -25,41 +26,57 @@ export function Avisos() {
       setClosed([]);
     }
   }, []);
+  useEffect(() => {
+    if (closed === null) return;
+    if (avisos.some((a) => !closed.includes(sig(a)))) setOpen(true);
+  }, [closed, avisos]);
   if (closed === null) return null;
   const visible = avisos.filter((a) => !closed.includes(sig(a)));
   if (visible.length === 0) return null;
-  const dismiss = (a: Announcement) => {
-    const next = [...closed, sig(a)];
+  const close = () => {
+    const next = [...closed, ...visible.map((a) => sig(a))];
     setClosed(next);
     localStorage.setItem(DISMISS_KEY, JSON.stringify(next));
+    setOpen(false);
   };
   return (
-    <section className="mb-4 space-y-2">
-      <h3 className="flex items-center gap-2 font-display text-lg uppercase text-foreground">
-        <Megaphone className="h-5 w-5 text-gold" /> Avisos
-      </h3>
-      {visible.map((a) => (
-        <article
-          key={a.id}
-          className="relative rounded-xl border border-gold/60 bg-gold/15 p-3 pr-11 shadow-elevated"
-        >
-          <div className="avisos-blink">
-            <p className="font-semibold text-foreground">{a.title}</p>
-            {a.body && (
-              <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{a.body}</p>
-            )}
-            {a.link_url && <AvisoLink url={a.link_url} />}
-          </div>
-          <button
-            onClick={() => dismiss(a)}
-            aria-label="Fechar aviso"
-            className="absolute right-2 top-2 rounded-full p-1.5 text-foreground hover:bg-muted"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </article>
-      ))}
-    </section>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) close();
+      }}
+    >
+      <DialogContent
+        aria-describedby={undefined}
+        className="avisos-popup w-[calc(100%-2rem)] max-w-sm gap-0 overflow-hidden rounded-3xl border border-gold/70 bg-card p-0 text-center shadow-elevated"
+      >
+        <DialogTitle className="sr-only">{visible[0]?.title ?? "Aviso"}</DialogTitle>
+        <div className="relative bg-gradient-to-b from-gold/25 via-gold/5 to-transparent px-6 pb-7 pt-8">
+          <div className="avisos-blink absolute inset-x-0 top-0 h-1 bg-gold" />
+          <img
+            src="/mamutes-logo-transparent-256.png"
+            alt="Os Mamutes"
+            className="mx-auto h-20 w-auto drop-shadow-lg"
+          />
+          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-gold/70 bg-gold/15 px-3 py-1 text-[0.65rem] font-bold uppercase tracking-[0.25em] text-gold">
+            <Megaphone className="h-3.5 w-3.5" /> Aviso
+          </span>
+          {visible.map((a) => (
+            <article key={a.id} className="mt-3">
+              <p className="avisos-blink font-display text-xl uppercase text-foreground">
+                {a.title}
+              </p>
+              {a.body && (
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                  {a.body}
+                </p>
+              )}
+              {a.link_url && <AvisoLink url={a.link_url} variant="popup" />}
+            </article>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -111,12 +128,15 @@ export function HomeFeed() {
   );
 }
 
-function AvisoLink({ url }: { url: string }) {
+function AvisoLink({ url, variant = "inline" }: { url: string; variant?: "inline" | "popup" }) {
   const clean = url.trim();
   if (!clean) return null;
   const [target = "", query = ""] = clean.split("?");
   const params = new URLSearchParams(query);
-  const cls = "mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-primary";
+  const cls =
+    variant === "popup"
+      ? "mt-4 inline-flex items-center justify-center gap-1 rounded-full bg-gold px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-elevated transition-transform hover:scale-105"
+      : "mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-primary";
   const tab = SYSTEM_TABS.find((t) => t.path === target);
   if (tab) {
     return (
