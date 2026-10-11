@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import alarmMp3 from "@/assets/o-tempo-de-oracao-terminou.mp3.asset.json";
 
 const KEY = "mamutes-tempo-com-deus";
 
@@ -48,11 +49,7 @@ function sources() {
   // 12s loop: Android only shows the lock-screen card for media longer than ~5s.
   // A very soft low tone counts as "audible", so the phone keeps the app awake in background.
   if (!keepAliveSrc) keepAliveSrc = wavUrl(12, (t) => Math.sin(2 * Math.PI * 180 * t) * 0.004);
-  if (!alarmSrc)
-    alarmSrc = wavUrl(1.6, (t) => {
-      const p = t % 0.4;
-      return p < 0.25 ? Math.sign(Math.sin(2 * Math.PI * (t < 0.8 ? 880 : 988) * t)) * 0.9 : 0;
-    });
+  if (!alarmSrc) alarmSrc = alarmMp3.url; // spoken alarm: "O tempo de oração terminou"
 }
 
 function getAudio() {
