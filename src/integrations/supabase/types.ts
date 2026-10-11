@@ -164,6 +164,24 @@ export type Database = {
         }
         Relationships: []
       }
+      keepalive: {
+        Row: {
+          created_at: string
+          id: number
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: number
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          value?: number
+        }
+        Relationships: []
+      }
       membros: {
         Row: {
           criado_em: string | null
