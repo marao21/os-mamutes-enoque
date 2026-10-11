@@ -1,5 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import alarmMp3 from "@/assets/o-tempo-de-oracao-terminou.mp3.asset.json";
+import { db } from "@/lib/content";
+
+export const DEFAULT_ALARM = "/alarme-tempo.mp3";
+export const DEFAULT_MINUTES = [5, 10, 15, 30, 60];
+export type TempoConfig = { minutes?: number[]; audio?: string | null };
+let customAlarm: string | null = null;
 
 const KEY = "mamutes-tempo-com-deus";
 
@@ -49,7 +54,7 @@ function sources() {
   // 12s loop: Android only shows the lock-screen card for media longer than ~5s.
   // A very soft low tone counts as "audible", so the phone keeps the app awake in background.
   if (!keepAliveSrc) keepAliveSrc = wavUrl(12, (t) => Math.sin(2 * Math.PI * 180 * t) * 0.004);
-  if (!alarmSrc) alarmSrc = alarmMp3.url; // spoken alarm: "O tempo de oração terminou"
+  alarmSrc = customAlarm || DEFAULT_ALARM;
 }
 
 function getAudio() {
@@ -90,12 +95,14 @@ function playAlarm() {
   const a = getAudio();
   a.src = alarmSrc!;
   a.volume = 1;
+  a.onerror = () => { if (a.src.indexOf(DEFAULT_ALARM) < 0) { a.src = DEFAULT_ALARM; void a.play().catch(() => {}); } };
   void a.play().catch(() => {});
   setCard("⏰ Tempo com Deus terminou", "Toque para parar o alarme", true);
 }
 
 function stopAudio() {
   if (audio) {
+    audio.onerror = null;
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
@@ -144,6 +151,13 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   const [ringing, setRinging] = useState(false);
   const vibTimer = useRef<number | null>(null);
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
+
+  useEffect(() => {
+    void db.from("content_overrides").select("data").eq("key", "tempo").maybeSingle().then(({ data }) => {
+      const a = (data?.data as TempoConfig | null)?.audio;
+      customAlarm = typeof a === "string" && a ? a : null;
+    }, () => {});
+  }, []);
 
   // Keep the screen on while the timer runs so the countdown and alarm never sleep.
   const acquireWakeLock = useCallback(async () => {
