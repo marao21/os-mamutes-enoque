@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { BOOKS } from "@/lib/bible";
 import { DEFAULT_STATIONS, useStations, type Station } from "@/lib/radio";
 import { PLAN_180_RAW } from "@/lib/plan-data";
+import { DEFAULT_ALARM, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-timer";
 import {
   DEFAULT_PECADO, TEXT_FIELDS, resetOverride, useOverride, usePecadoDays, usePlanRaw,
   useSaveOverride, type PecadoDay, type PlanRaw,
@@ -18,13 +19,14 @@ const SECTIONS = [
   { id: "pecado", label: "Pecado (dias)" },
   { id: "plano", label: "Plano de leitura" },
   { id: "radio", label: "Rádios" },
+  { id: "tempo", label: "Tempo com Deus" },
 ] as const;
 
 export function OriginalContentEditor() {
   const [sec, setSec] = useState<(typeof SECTIONS)[number]["id"]>("textos");
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 rounded-xl border border-border bg-secondary p-1">
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-5 rounded-xl border border-border bg-secondary p-1">
         {SECTIONS.map((s) => (
           <button key={s.id} onClick={() => setSec(s.id)}
             className={`rounded-lg px-2 py-2 text-xs font-bold ${sec === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
@@ -36,6 +38,7 @@ export function OriginalContentEditor() {
       {sec === "pecado" && <PecadoEditor />}
       {sec === "plano" && <PlanEditor />}
       {sec === "radio" && <RadioEditor />}
+      {sec === "tempo" && <TempoEditor />}
     </div>
   );
 }
@@ -188,6 +191,49 @@ function RadioEditor() {
           try { await save("radios", clean); toast.success("Rádios salvas"); } catch (e) { toast.error((e as Error).message); }
         }}>Salvar rádios</Button>
         <Button variant="outline" onClick={reset}>Restaurar original ({DEFAULT_STATIONS.length})</Button>
+      </div>
+    </div>
+  );
+}
+
+function TempoEditor() {
+  const { data } = useOverride<TempoConfig>("tempo");
+  const save = useSaveOverride();
+  const reset = useResetter("tempo");
+  const [mins, setMins] = useState<number[]>(DEFAULT_MINUTES);
+  const [audio, setAudio] = useState<string | null>(null);
+  useEffect(() => { setMins(data?.minutes?.length ? data.minutes : DEFAULT_MINUTES); setAudio(data?.audio ?? null); }, [data]);
+  const pick = (f?: File) => {
+    if (!f) return;
+    if (!f.type.startsWith("audio/")) { toast.error("Escolha um arquivo de áudio (mp3, m4a, wav)"); return; }
+    if (f.size > 2_000_000) { toast.error("O áudio precisa ter no máximo 2 MB"); return; }
+    const r = new FileReader();
+    r.onload = () => { setAudio(String(r.result)); toast.success("Áudio carregado — toque em Salvar"); };
+    r.readAsDataURL(f);
+  };
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-border bg-card p-3 space-y-2">
+        <p className="font-display text-lg uppercase text-gold">Tempos (minutos)</p>
+        {mins.map((m, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <Input type="number" min={1} max={600} value={m} onChange={(e) => setMins(mins.map((x, j) => (j === i ? Math.max(1, Number(e.target.value) || 1) : x)))} />
+            <span className="text-xs text-muted-foreground">min</span>
+            <Button size="icon" variant="ghost" aria-label="Remover tempo" disabled={mins.length <= 1} onClick={() => setMins(mins.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+          </div>
+        ))}
+        <Button variant="outline" size="sm" onClick={() => setMins([...mins, 20])}><Plus className="h-4 w-4" /> Adicionar tempo</Button>
+      </div>
+      <div className="rounded-xl border border-border bg-card p-3 space-y-2">
+        <p className="font-display text-lg uppercase text-gold">Áudio do alarme</p>
+        <p className="text-xs text-muted-foreground">{audio ? "Usando áudio personalizado." : "Usando o áudio original \"O tempo de oração terminou\"."}</p>
+        <audio controls src={audio || DEFAULT_ALARM} className="w-full" />
+        <Input type="file" accept="audio/*" onChange={(e) => pick(e.target.files?.[0])} />
+        {audio && <Button variant="outline" size="sm" onClick={() => setAudio(null)}>Voltar ao áudio original</Button>}
+      </div>
+      <div className="flex gap-2">
+        <Button onClick={async () => { try { await save("tempo", { minutes: [...mins].sort((a, b) => a - b), audio }); toast.success("Tempo com Deus salvo"); } catch (e) { toast.error((e as Error).message); } }}>Salvar</Button>
+        <Button variant="outline" onClick={reset}>Restaurar original</Button>
       </div>
     </div>
   );

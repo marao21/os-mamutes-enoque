@@ -1,7 +1,7 @@
-import { useTexts } from "@/lib/overrides";
+import { useOverride, useTexts } from "@/lib/overrides";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { usePrayerTimer, remainingOf } from "@/lib/prayer-timer";
+import { usePrayerTimer, remainingOf, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-timer";
 import { Play, Pause, RotateCcw, X, Heart } from "lucide-react";
 import { Page } from "@/components/Shell";
 import {
@@ -36,13 +36,7 @@ export const Route = createFileRoute("/tempo-com-deus")({
   component: TempoComDeus,
 });
 
-const OPTIONS = [
-  { min: 5, label: "5 MIN" },
-  { min: 10, label: "10 MIN" },
-  { min: 15, label: "15 MIN" },
-  { min: 30, label: "30 MIN" },
-  { min: 60, label: "1 HORA" },
-];
+const labelOf = (m: number) => (m % 60 === 0 ? `${m / 60} ${m === 60 ? "HORA" : "HORAS"}` : `${m} MIN`);
 const VERSES = [
   "“Aquietai-vos e sabei que eu sou Deus.” — Salmos 46:10",
   "“Buscai ao Senhor enquanto se pode achar.” — Isaías 55:6",
@@ -65,6 +59,9 @@ function TempoComDeus() {
   const { state, now, start, pause, resume, restart, end: endTimer } = usePrayerTimer();
   const [confirm, setConfirm] = useState(false);
   const tx = useTexts();
+  const { data: cfg } = useOverride<TempoConfig>("tempo");
+  const mins = cfg?.minutes?.filter((m) => m > 0).length ? cfg.minutes!.filter((m) => m > 0) : DEFAULT_MINUTES;
+  const OPTIONS = mins.map((min) => ({ min, label: labelOf(min) }));
   const [verse] = useState(() => VERSES[new Date().getDate() % VERSES.length]!);
   const end = () => {
     setConfirm(false);
@@ -86,11 +83,11 @@ function TempoComDeus() {
           {tx("tempo_choose")}
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {OPTIONS.map((o) => (
+          {OPTIONS.map((o, i) => (
             <button
               key={o.min}
               onClick={() => start(o.min)}
-              className={`rounded-2xl border border-border bg-card px-4 py-7 font-display text-3xl text-foreground shadow-elevated transition-colors hover:border-primary hover:text-primary ${o.min === 60 ? "col-span-2 sm:col-span-1" : ""}`}
+              className={`rounded-2xl border border-border bg-card px-4 py-7 font-display text-3xl text-foreground shadow-elevated transition-colors hover:border-primary hover:text-primary ${i === OPTIONS.length - 1 && OPTIONS.length % 2 === 1 ? "col-span-2 sm:col-span-1" : ""}`}
             >
               {o.label}
             </button>
