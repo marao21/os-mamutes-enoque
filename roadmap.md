@@ -1,4 +1,5 @@
 # Page editing
+- [ ] Update prayer alarm with uploaded audio and branded popup; verify completion and stop controls.
 - [x] Add leader editing for built-in tabs, including Home section visibility/order and rich content.
 - [x] Verify public routes, editor tests and database policies; all 11 tests pass.
 - [ ] Verify saving built-in tabs as a leader: external Supabase does not provide an authenticated test session.

@@ -1,4 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { BellRing, BellOff } from "lucide-react";
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import alarmAsset from "@/assets/tempo-oracao-terminou.mp3.asset.json";
+import logoAsset from "@/assets/mamutes-logo.png.asset.json";
 
 const KEY = "mamutes-tempo-com-deus";
 
@@ -37,7 +42,19 @@ function wavUrl(seconds: number, sample: (t: number) => number) {
 
 let keepAliveSrc: string | null = null;
 let alarmSrc: string | null = null;
+let alarmLoading: Promise<void> | null = null;
 let audio: HTMLAudioElement | null = null;
+
+function preloadAlarm() {
+  if (alarmLoading) return;
+  alarmLoading = fetch(alarmAsset.url)
+    .then((response) => {
+      if (!response.ok) throw new Error("Alarm audio unavailable");
+      return response.blob();
+    })
+    .then((blob) => { alarmSrc = URL.createObjectURL(blob); })
+    .catch(() => { alarmLoading = null; });
+}
 
 const ARTWORK = [
   { src: "/tempo-artwork.jpg", sizes: "512x512", type: "image/jpeg" },
@@ -48,11 +65,6 @@ function sources() {
   // 12s loop: Android only shows the lock-screen card for media longer than ~5s.
   // A very soft low tone counts as "audible", so the phone keeps the app awake in background.
   if (!keepAliveSrc) keepAliveSrc = wavUrl(12, (t) => Math.sin(2 * Math.PI * 180 * t) * 0.004);
-  if (!alarmSrc)
-    alarmSrc = wavUrl(1.6, (t) => {
-      const p = t % 0.4;
-      return p < 0.25 ? Math.sign(Math.sin(2 * Math.PI * (t < 0.8 ? 880 : 988) * t)) * 0.9 : 0;
-    });
 }
 
 function getAudio() {
@@ -83,7 +95,9 @@ function setCardPosition(durationMs: number, remainingMs: number) {
 function playKeepAlive() {
   sources();
   const a = getAudio();
-  if (a.src !== keepAliveSrc) a.src = keepAliveSrc!;
+  if (!keepAliveSrc) return;
+  if (a.src !== keepAliveSrc) a.src = keepAliveSrc;
+  a.loop = true;
   a.volume = 1;
   void a.play().catch(() => {});
 }
@@ -91,7 +105,8 @@ function playKeepAlive() {
 function playAlarm() {
   sources();
   const a = getAudio();
-  a.src = alarmSrc!;
+  a.src = alarmSrc ?? alarmAsset.url;
+  a.loop = true;
   a.volume = 1;
   void a.play().catch(() => {});
   setCard("⏰ Tempo com Deus terminou", "Toque para parar o alarme", true);
@@ -146,6 +161,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   const [now, setNow] = useState(() => Date.now());
   const [ringing, setRinging] = useState(false);
   const vibTimer = useRef<number | null>(null);
+  const alarmActive = useRef(false);
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
 
   // Keep the screen on while the timer runs so the countdown and alarm never sleep.
@@ -184,6 +200,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   };
 
   const stopAlarm = useCallback(() => {
+    alarmActive.current = false;
     setRinging(false);
     stopAudio();
     if (vibTimer.current) clearInterval(vibTimer.current);
@@ -199,6 +216,8 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const ring = useCallback(() => {
+    if (alarmActive.current) return;
+    alarmActive.current = true;
     setRinging(true);
     playAlarm();
     void showEndNotification();
@@ -211,6 +230,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    preloadAlarm();
     try {
       const raw = localStorage.getItem(KEY);
       const s = raw ? (JSON.parse(raw) as TimerState) : null;
@@ -282,6 +302,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
 
   const start = (min: number) => {
     stopAlarm();
+    preloadAlarm();
     if ("Notification" in window && Notification.permission === "default") {
       void Notification.requestPermission().catch(() => {});
     }
@@ -314,20 +335,30 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   return (
     <TimerCtx.Provider value={{ state, now, ringing, start, pause, resume, restart, end, stopAlarm }}>
       {children}
-      {ringing && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-background/95 p-6 text-center">
-          <p className="animate-pulse font-display text-5xl uppercase text-gold">⏰ Alarme</p>
-          <p className="max-w-sm font-serif-read text-foreground">
-            Seu Tempo com Deus terminou. Que este momento tenha renovado sua fé.
-          </p>
-          <button
-            onClick={stopAlarm}
-            className="w-full max-w-sm rounded-2xl bg-primary px-6 py-5 font-display text-3xl uppercase text-primary-foreground"
-          >
-            🔕 Parar alarme
-          </button>
-        </div>
-      )}
+      <AlertDialog open={ringing}>
+        <AlertDialogContent
+          className="z-[100] w-[calc(100%-2rem)] max-w-sm gap-0 overflow-hidden rounded-lg border-gold/40 bg-card p-0 text-center shadow-elevated"
+          onEscapeKeyDown={(event) => event.preventDefault()}
+        >
+          <div className="flex flex-col items-center border-b border-gold/20 bg-primary/10 px-6 pb-5 pt-7">
+            <img src={logoAsset.url} alt="Os Mamutes" className="h-32 w-32 object-contain" />
+            <span className="mt-3 flex items-center gap-2 text-sm font-semibold uppercase text-gold">
+              <BellRing className="h-4 w-4" /> Tempo com Deus
+            </span>
+          </div>
+          <div className="px-6 py-6">
+            <AlertDialogTitle className="font-display text-3xl uppercase text-foreground">
+              O tempo de oração terminou
+            </AlertDialogTitle>
+            <AlertDialogDescription className="mt-3 text-muted-foreground">
+              Que este momento tenha renovado sua fé e fortalecido seu coração.
+            </AlertDialogDescription>
+            <Button onClick={stopAlarm} className="mt-6 h-12 w-full whitespace-normal font-semibold">
+              <BellOff className="h-5 w-5" /> Parar alarme
+            </Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </TimerCtx.Provider>
   );
 }
