@@ -153,7 +153,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
 
   useEffect(() => {
-    void db.from("content_overrides").select("data").eq("key", "tempo").maybeSingle().then(({ data }) => {
+    void db.from("content_overrides").select("data").eq("key", "tempo").maybeSingle().then(({ data }: { data: { data: unknown } | null }) => {
       const a = (data?.data as TempoConfig | null)?.audio;
       customAlarm = typeof a === "string" && a ? a : null;
     }, () => {});
