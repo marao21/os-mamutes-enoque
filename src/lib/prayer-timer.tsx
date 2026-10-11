@@ -239,11 +239,46 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
     tick();
     const id = window.setInterval(tick, 250);
     document.addEventListener("visibilitychange", tick);
+    // Audio events keep firing while the screen is off, even when timers are throttled.
+    const a = getAudio();
+    a.addEventListener("timeupdate", tick);
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
+      a.removeEventListener("timeupdate", tick);
     };
   }, [state, ring]);
+
+  // Lock-screen card (like the radio): shows title, artwork and the progress bar.
+  useEffect(() => {
+    if (!state || state.status === "done") return;
+    const mins = Math.round(state.durationMs / 60_000);
+    const running = state.status === "running";
+    setCard("Tempo com Deus", running ? `${mins} min · em oração` : "Pausado", running);
+    setCardPosition(state.durationMs, remainingOf(state, Date.now()));
+  }, [state]);
+
+  const actions = useRef({ pause: () => {}, resume: () => {}, end: () => {}, stopAlarm: () => {} });
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    const set = (k: MediaSessionAction, fn: (() => void) | null) => {
+      try { ms.setActionHandler(k, fn); } catch { /* unsupported */ }
+    };
+    if (ringing) {
+      set("play", () => actions.current.stopAlarm());
+      set("pause", () => actions.current.stopAlarm());
+      set("stop", () => actions.current.stopAlarm());
+    } else if (state && state.status !== "done") {
+      set("play", () => actions.current.resume());
+      set("pause", () => actions.current.pause());
+      set("stop", () => actions.current.end());
+    } else return;
+    set("seekto", null);
+    set("previoustrack", null);
+    set("nexttrack", null);
+  }, [ringing, state?.status, state]);
 
   const start = (min: number) => {
     stopAlarm();
@@ -258,6 +293,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   const pause = () => {
     if (!state || state.status !== "running") return;
     const n = Date.now();
+    audio?.pause();
     save({ ...state, status: "paused", remainingMs: remainingOf(state, n), endAt: null, pausedAt: n });
   };
   const resume = () => {
@@ -273,6 +309,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
     stopAudio();
     save(null);
   };
+  actions.current = { pause, resume, end, stopAlarm };
 
   return (
     <TimerCtx.Provider value={{ state, now, ringing, start, pause, resume, restart, end, stopAlarm }}>
