@@ -321,6 +321,9 @@ function AvisosTab() {
             <p className="text-xs text-muted-foreground">O aviso vai abrir: {linkLabel}</p>
           )}
           <Label className="text-sm">Áudio do aviso (opcional, até 2 MB)</Label>
+          <p className="text-xs text-muted-foreground">
+            Sem áudio aqui, o aviso toca o som padrão do líder. Envie um arquivo só se quiser trocar o som deste aviso.
+          </p>
           <Input
             type="file"
             accept="audio/*"
