@@ -1035,14 +1035,9 @@ function AdminsTab() {
                   ))}
               </select>
             )}
-            <Input
-              type="text"
-              placeholder="Senha (só para email novo, mín. 6)"
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-            />
             <p className="text-xs text-muted-foreground">
-              Se o email já tem cadastro, deixe a senha em branco: ele só vira administrador.
+              Não precisa de senha: a pessoa continua entrando com a mesma senha ou Gmail que já
+              cadastrou.
             </p>
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <Switch checked={full} onCheckedChange={setFull} />
@@ -1057,7 +1052,7 @@ function AdminsTab() {
                 setBusy(true);
                 try {
                   const res = await create({
-                    data: { email, password: pw, fullAccess: full },
+                    data: { email, fullAccess: full },
                   });
                   setEmail("");
                   setPw("");
@@ -1065,7 +1060,7 @@ function AdminsTab() {
                   toast.success(
                     res.existed
                       ? "Pronto! Esse cadastro agora é administrador (senha mantida)."
-                      : "Administrador criado. Ele já pode entrar com esse email e senha.",
+                      : "Pronto! Esse cadastro agora é administrador (senha mantida).",
                   );
                   void load();
                 } catch (e) {
