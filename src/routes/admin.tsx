@@ -1052,7 +1052,7 @@ function AdminsTab() {
                 setBusy(true);
                 try {
                   const res = await create({
-                    data: { email, password: pw, fullAccess: full },
+                    data: { email, fullAccess: full },
                   });
                   setEmail("");
                   setPw("");
@@ -1060,7 +1060,7 @@ function AdminsTab() {
                   toast.success(
                     res.existed
                       ? "Pronto! Esse cadastro agora é administrador (senha mantida)."
-                      : "Administrador criado. Ele já pode entrar com esse email e senha.",
+                      : "Pronto! Esse cadastro agora é administrador (senha mantida).",
                   );
                   void load();
                 } catch (e) {
