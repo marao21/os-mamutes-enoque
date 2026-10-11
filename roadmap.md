@@ -1,5 +1,6 @@
 # Page editing
-- [ ] Update prayer alarm with uploaded audio and branded popup; verify completion and stop controls.
+- [x] Update prayer alarm with uploaded audio and branded popup; verified completion, logo, repeating playback configuration and stop controls.
+- [ ] Verify prayer alarm with a physically locked phone: requires real-device testing; browser suspension can interrupt playback.
 - [x] Add leader editing for built-in tabs, including Home section visibility/order and rich content.
 - [x] Verify public routes, editor tests and database policies; all 11 tests pass.
 - [ ] Verify saving built-in tabs as a leader: external Supabase does not provide an authenticated test session.
