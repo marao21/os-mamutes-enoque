@@ -16,4 +16,3 @@
 - Custom pages use ordered content_blocks with legacy video/body fallback; show_in_menu controls navigation only, while published and RLS control access.
 - Leader-uploaded page images use private Supabase Storage with read access restricted to images referenced by published pages (or administrators), so unpublished content is not publicly readable.
 - Built-in tab customization lives in system_pages with has_role-protected writes; the shared Page shell applies rich content, while Home applies ordered section visibility separately so its announcements remain at the top.
-- Keep prayer alarm playback in the app-wide timer provider, preloading its CDN audio before completion; this preserves navigation-independent playback and avoids relying on a network request at expiry.
