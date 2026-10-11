@@ -86,39 +86,60 @@ export function Avisos() {
 // Sem controles: o áudio toca sozinho quando o popup aparece e para ao fechar.
 // Todo aviso toca o áudio padrão do líder; se o aviso tiver um áudio próprio
 // (enviado no Painel do Líder), ele toca no lugar do padrão.
+// O áudio padrão fica dentro do próprio app (pasta public), então funciona em
+// qualquer endereço onde o app for publicado (Lovable, Vercel, etc.).
+const DEFAULT_AVISO_AUDIO = "/aviso-mamute.mp3";
+// Eventos que os navegadores aceitam como "toque real" para liberar som
+// (no celular, pointerdown/touchstart NÃO liberam; touchend/click sim).
+const UNLOCK_EVENTS = ["click", "touchend", "pointerup", "keydown"] as const;
+
 function AvisoAudio({ id, playDefault }: { id: string; playDefault: boolean }) {
-  const { data } = useOverride<{ audio?: string }>(`aviso_audio_${id}`);
+  const { data, isLoading } = useOverride<{ audio?: string }>(`aviso_audio_${id}`);
   const ref = useRef<HTMLAudioElement>(null);
-  const src = data?.audio ?? (playDefault ? avisoDefaultAsset.url : null);
+  const [failed, setFailed] = useState(false);
+  const custom = !failed ? data?.audio : undefined;
+  const src = isLoading ? null : custom ?? (playDefault || failed ? DEFAULT_AVISO_AUDIO : null);
   useEffect(() => {
     const el = ref.current;
     if (!src || !el) return;
     el.loop = true;
     let done = false;
-    const tryPlay = () => {
+    const remove = () => {
+      UNLOCK_EVENTS.forEach((ev) => window.removeEventListener(ev, tryPlay, true));
+    };
+    function tryPlay() {
+      if (done || !el) return;
       el.play()
         .then(() => {
           done = true;
-          window.removeEventListener("pointerdown", tryPlay);
-          window.removeEventListener("touchstart", tryPlay);
+          remove();
         })
         .catch(() => {
-          /* ainda bloqueado — espera o primeiro toque */
+          /* ainda bloqueado — espera o próximo toque */
         });
-    };
+    }
     tryPlay();
     // Celulares bloqueiam som automático: toca no primeiro toque da pessoa.
-    window.addEventListener("pointerdown", tryPlay);
-    window.addEventListener("touchstart", tryPlay);
+    UNLOCK_EVENTS.forEach((ev) => window.addEventListener(ev, tryPlay, true));
     return () => {
-      if (!done) {
-        window.removeEventListener("pointerdown", tryPlay);
-        window.removeEventListener("touchstart", tryPlay);
-      }
+      remove();
+      el.pause();
     };
   }, [src]);
   if (!src) return null;
-  return <audio ref={ref} src={src} loop className="hidden" />;
+  return (
+    <audio
+      ref={ref}
+      src={src}
+      loop
+      preload="auto"
+      playsInline
+      className="hidden"
+      onError={() => {
+        if (src !== DEFAULT_AVISO_AUDIO) setFailed(true);
+      }}
+    />
+  );
 }
 
 export function HomeFeed() {
