@@ -94,9 +94,28 @@ function AvisoAudio({ id, playDefault }: { id: string; playDefault: boolean }) {
     const el = ref.current;
     if (!src || !el) return;
     el.loop = true;
-    el.play().catch(() => {
-      /* navegador bloqueou o autoplay — fica sem som */
-    });
+    let done = false;
+    const tryPlay = () => {
+      el.play()
+        .then(() => {
+          done = true;
+          window.removeEventListener("pointerdown", tryPlay);
+          window.removeEventListener("touchstart", tryPlay);
+        })
+        .catch(() => {
+          /* ainda bloqueado — espera o primeiro toque */
+        });
+    };
+    tryPlay();
+    // Celulares bloqueiam som automático: toca no primeiro toque da pessoa.
+    window.addEventListener("pointerdown", tryPlay);
+    window.addEventListener("touchstart", tryPlay);
+    return () => {
+      if (!done) {
+        window.removeEventListener("pointerdown", tryPlay);
+        window.removeEventListener("touchstart", tryPlay);
+      }
+    };
   }, [src]);
   if (!src) return null;
   return <audio ref={ref} src={src} loop className="hidden" />;
