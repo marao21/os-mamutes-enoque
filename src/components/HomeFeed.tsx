@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { usePublished, youtubeId, type Announcement, type Video } from "@/lib/content";
 import { SYSTEM_TABS } from "@/lib/system-pages";
 import { BOOKS } from "@/lib/bible";
+import { useOverride } from "@/lib/overrides";
 
 const DISMISS_KEY = "mamutes-avisos-fechados";
 // Assinatura muda se o líder editar o aviso, então ele volta a aparecer.
@@ -71,6 +72,7 @@ export function Avisos() {
                   {a.body}
                 </p>
               )}
+              <AvisoAudio id={a.id} />
               {a.link_url && <AvisoLink url={a.link_url} variant="popup" />}
             </article>
           ))}
@@ -78,6 +80,12 @@ export function Avisos() {
       </DialogContent>
     </Dialog>
   );
+}
+
+function AvisoAudio({ id }: { id: string }) {
+  const { data } = useOverride<{ audio?: string }>(`aviso_audio_${id}`);
+  if (!data?.audio) return null;
+  return <audio controls src={data.audio} className="mx-auto mt-4 w-full" />;
 }
 
 export function HomeFeed() {
