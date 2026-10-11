@@ -6,7 +6,6 @@ import { usePublished, youtubeId, type Announcement, type Video } from "@/lib/co
 import { SYSTEM_TABS } from "@/lib/system-pages";
 import { BOOKS } from "@/lib/bible";
 import { useOverride } from "@/lib/overrides";
-import avisoDefaultAsset from "@/assets/aviso-mamute.mp3.asset.json";
 
 const DISMISS_KEY = "mamutes-avisos-fechados";
 // Assinatura muda se o líder editar o aviso, então ele volta a aparecer.
