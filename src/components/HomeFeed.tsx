@@ -72,10 +72,12 @@ export function Avisos() {
                   {a.body}
                 </p>
               )}
-              <AvisoAudio id={a.id} playDefault={visible[0]?.id === a.id} />
               {a.link_url && <AvisoLink url={a.link_url} variant="popup" />}
             </article>
           ))}
+          {/* Um único som por popup: o áudio próprio do primeiro aviso, ou o
+              padrão do líder se ele não tiver áudio enviado. */}
+          {visible[0] && <AvisoAudio id={visible[0].id} playDefault />}
         </div>
       </DialogContent>
     </Dialog>
