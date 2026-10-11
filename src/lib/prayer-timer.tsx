@@ -39,8 +39,15 @@ let keepAliveSrc: string | null = null;
 let alarmSrc: string | null = null;
 let audio: HTMLAudioElement | null = null;
 
+const ARTWORK = [
+  { src: "/tempo-artwork.jpg", sizes: "512x512", type: "image/jpeg" },
+  { src: "/tempo-artwork.jpg", sizes: "192x192", type: "image/jpeg" },
+];
+
 function sources() {
-  if (!keepAliveSrc) keepAliveSrc = wavUrl(2, (t) => Math.sin(2 * Math.PI * 200 * t) * 0.0015);
+  // 12s loop: Android only shows the lock-screen card for media longer than ~5s.
+  // A very soft low tone counts as "audible", so the phone keeps the app awake in background.
+  if (!keepAliveSrc) keepAliveSrc = wavUrl(12, (t) => Math.sin(2 * Math.PI * 180 * t) * 0.004);
   if (!alarmSrc)
     alarmSrc = wavUrl(1.6, (t) => {
       const p = t % 0.4;
@@ -57,10 +64,26 @@ function getAudio() {
   return audio;
 }
 
+function setCard(title: string, artist: string, playing: boolean) {
+  try {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: "Os Mamutes", artwork: ARTWORK });
+    navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+  } catch { /* ignore */ }
+}
+
+function setCardPosition(durationMs: number, remainingMs: number) {
+  try {
+    const d = durationMs / 1000;
+    const pos = Math.min(d, Math.max(0, (durationMs - remainingMs) / 1000));
+    navigator.mediaSession?.setPositionState?.({ duration: d, position: pos, playbackRate: 1 });
+  } catch { /* ignore */ }
+}
+
 function playKeepAlive() {
   sources();
   const a = getAudio();
-  a.src = keepAliveSrc!;
+  if (a.src !== keepAliveSrc) a.src = keepAliveSrc!;
   a.volume = 1;
   void a.play().catch(() => {});
 }
@@ -71,11 +94,7 @@ function playAlarm() {
   a.src = alarmSrc!;
   a.volume = 1;
   void a.play().catch(() => {});
-  try {
-    if ("mediaSession" in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: "Tempo com Deus terminou", artist: "Os Mamutes" });
-    }
-  } catch { /* ignore */ }
+  setCard("⏰ Tempo com Deus terminou", "Toque para parar o alarme", true);
 }
 
 function stopAudio() {
@@ -84,6 +103,12 @@ function stopAudio() {
     audio.removeAttribute("src");
     audio.load();
   }
+  try {
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = "none";
+    }
+  } catch { /* ignore */ }
 }
 
 async function showEndNotification() {
@@ -214,11 +239,46 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
     tick();
     const id = window.setInterval(tick, 250);
     document.addEventListener("visibilitychange", tick);
+    // Audio events keep firing while the screen is off, even when timers are throttled.
+    const a = getAudio();
+    a.addEventListener("timeupdate", tick);
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
+      a.removeEventListener("timeupdate", tick);
     };
   }, [state, ring]);
+
+  // Lock-screen card (like the radio): shows title, artwork and the progress bar.
+  useEffect(() => {
+    if (!state || state.status === "done") return;
+    const mins = Math.round(state.durationMs / 60_000);
+    const running = state.status === "running";
+    setCard("Tempo com Deus", running ? `${mins} min · em oração` : "Pausado", running);
+    setCardPosition(state.durationMs, remainingOf(state, Date.now()));
+  }, [state]);
+
+  const actions = useRef({ pause: () => {}, resume: () => {}, end: () => {}, stopAlarm: () => {} });
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    const set = (k: MediaSessionAction, fn: (() => void) | null) => {
+      try { ms.setActionHandler(k, fn); } catch { /* unsupported */ }
+    };
+    if (ringing) {
+      set("play", () => actions.current.stopAlarm());
+      set("pause", () => actions.current.stopAlarm());
+      set("stop", () => actions.current.stopAlarm());
+    } else if (state && state.status !== "done") {
+      set("play", () => actions.current.resume());
+      set("pause", () => actions.current.pause());
+      set("stop", () => actions.current.end());
+    } else return;
+    set("seekto", null);
+    set("previoustrack", null);
+    set("nexttrack", null);
+  }, [ringing, state?.status, state]);
 
   const start = (min: number) => {
     stopAlarm();
@@ -233,6 +293,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   const pause = () => {
     if (!state || state.status !== "running") return;
     const n = Date.now();
+    audio?.pause();
     save({ ...state, status: "paused", remainingMs: remainingOf(state, n), endAt: null, pausedAt: n });
   };
   const resume = () => {
@@ -248,6 +309,7 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
     stopAudio();
     save(null);
   };
+  actions.current = { pause, resume, end, stopAlarm };
 
   return (
     <TimerCtx.Provider value={{ state, now, ringing, start, pause, resume, restart, end, stopAlarm }}>
