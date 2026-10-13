@@ -16,7 +16,7 @@ export function ManualEditor() {
   const upd = (i: number, p: Partial<ManualSection>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const move = (i: number, d: number) => setRows((r) => {
     const n = [...r]; const j = i + d; if (j < 0 || j >= n.length) return r;
-    [n[i], n[j]] = [n[j], n[i]]; return n;
+    const t = n[i]!; n[i] = n[j]!; n[j] = t; return n;
   });
   return (
     <div className="space-y-3">
