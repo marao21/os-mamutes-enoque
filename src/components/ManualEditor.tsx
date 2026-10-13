@@ -61,6 +61,14 @@ export function ManualEditor() {
                 <Music className="h-4 w-4" /> Áudio
               </Button>
             </div>
+            <div className="flex items-center gap-2">
+              <LinkIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <Input
+                value={s.audio && s.audio.startsWith("data:") ? "" : (s.audio ?? "")}
+                placeholder="Link de áudio (https://…)"
+                onChange={(e) => upd(i, { audio: e.target.value.trim() || null })}
+              />
+            </div>
             {s.image && (
               <div className="space-y-1">
                 <img src={s.image} alt="" className="max-h-40 rounded-lg" />
