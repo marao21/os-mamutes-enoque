@@ -91,6 +91,11 @@ function Home() {
         </Link>
       </section>}
       {section.id === "feed" && <HomeFeed />}
+      {section.id === "feed" && <Link to="/manual" className="mt-4 block rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary">
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold"><BookOpen className="h-4 w-4" /> Manual do Mamute</p>
+        <h3 className="mt-2 text-lg font-semibold text-foreground">Um guia prático para a manada</h3>
+        <span className="mt-3 inline-flex items-center text-sm text-primary">Abrir manual <ChevronRight className="h-4 w-4" /></span>
+      </Link>}
       </div>)}
       </SystemPageContent>
     </Page>
