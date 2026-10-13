@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ManualEditor } from "@/components/ManualEditor";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -20,13 +21,14 @@ const SECTIONS = [
   { id: "plano", label: "Plano de leitura" },
   { id: "radio", label: "Rádios" },
   { id: "tempo", label: "Tempo com Deus" },
+  { id: "manual", label: "Manual" },
 ] as const;
 
 export function OriginalContentEditor() {
   const [sec, setSec] = useState<(typeof SECTIONS)[number]["id"]>("textos");
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-1 sm:grid-cols-5 rounded-xl border border-border bg-secondary p-1">
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-6 rounded-xl border border-border bg-secondary p-1">
         {SECTIONS.map((s) => (
           <button key={s.id} onClick={() => setSec(s.id)}
             className={`rounded-lg px-2 py-2 text-xs font-bold ${sec === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
@@ -39,6 +41,7 @@ export function OriginalContentEditor() {
       {sec === "plano" && <PlanEditor />}
       {sec === "radio" && <RadioEditor />}
       {sec === "tempo" && <TempoEditor />}
+      {sec === "manual" && <ManualEditor />}
     </div>
   );
 }

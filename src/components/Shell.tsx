@@ -124,6 +124,9 @@ function MenuButton() {
           >
             <Radio className="h-5 w-5" /> Rádio Mamutes
           </Link>
+          <Link to="/manual" onClick={() => setOpen(false)} className={item} activeProps={{ className: "text-primary" }}>
+            <BookOpen className="h-5 w-5" /> Manual do Mamute
+          </Link>
           {pages.length > 0 && (
             <p className="mt-3 px-3 text-xs font-semibold uppercase tracking-wider text-gold">
               Mais

@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BibliaRouteImport } from './routes/biblia'
 import { Route as DevocionalRouteImport } from './routes/devocional'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ManualRouteImport } from './routes/manual'
 import { Route as OfertaRouteImport } from './routes/oferta'
 import { Route as PecadoRouteImport } from './routes/pecado'
 import { Route as PlanoRouteImport } from './routes/plano'
@@ -45,6 +46,11 @@ const DevocionalRoute = DevocionalRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManualRoute = ManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OfertaRoute = OfertaRouteImport.update({
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/login': typeof LoginRoute
+  '/manual': typeof ManualRoute
   '/oferta': typeof OfertaRoute
   '/pecado': typeof PecadoRoute
   '/plano': typeof PlanoRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByTo {
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/login': typeof LoginRoute
+  '/manual': typeof ManualRoute
   '/oferta': typeof OfertaRoute
   '/pecado': typeof PecadoRoute
   '/plano': typeof PlanoRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/login': typeof LoginRoute
+  '/manual': typeof ManualRoute
   '/oferta': typeof OfertaRoute
   '/pecado': typeof PecadoRoute
   '/plano': typeof PlanoRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/biblia'
     | '/devocional'
     | '/login'
+    | '/manual'
     | '/oferta'
     | '/pecado'
     | '/plano'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/biblia'
     | '/devocional'
     | '/login'
+    | '/manual'
     | '/oferta'
     | '/pecado'
     | '/plano'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/biblia'
     | '/devocional'
     | '/login'
+    | '/manual'
     | '/oferta'
     | '/pecado'
     | '/plano'
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   BibliaRoute: typeof BibliaRoute
   DevocionalRoute: typeof DevocionalRoute
   LoginRoute: typeof LoginRoute
+  ManualRoute: typeof ManualRoute
   OfertaRoute: typeof OfertaRoute
   PecadoRoute: typeof PecadoRoute
   PlanoRoute: typeof PlanoRoute
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manual': {
+      id: '/manual'
+      path: '/manual'
+      fullPath: '/manual'
+      preLoaderRoute: typeof ManualRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oferta': {
@@ -281,6 +301,7 @@ const rootRouteChildren: RootRouteChildren = {
   BibliaRoute: BibliaRoute,
   DevocionalRoute: DevocionalRoute,
   LoginRoute: LoginRoute,
+  ManualRoute: ManualRoute,
   OfertaRoute: OfertaRoute,
   PecadoRoute: PecadoRoute,
   PlanoRoute: PlanoRoute,
