@@ -106,9 +106,10 @@ export function ManualEditor() {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => setRows((r) => [...r, { id: crypto.randomUUID(), title: "Nova seção", body: "" }])}><Plus className="h-4 w-4" /> Seção</Button>
         <Button onClick={async () => {
-          const bad = rows.find((s) => s.video && !youtubeId(s.video));
+          const norm = rows.map((s) => ({ ...s, audio: s.audio && !s.audio.startsWith("data:") ? audioLink(s.audio) || null : s.audio }));
+          const bad = norm.find((s) => s.video && !youtubeId(s.video));
           if (bad) { toast.error(`O vídeo da seção "${bad.title}" não é um link válido do YouTube.`); return; }
-          try { await save("manual", rows); toast.success("Manual salvo"); } catch (e) { toast.error((e as Error).message); }
+          try { await save("manual", norm); toast.success("Manual salvo"); } catch (e) { toast.error((e as Error).message); }
         }}>Salvar</Button>
         <Button variant="ghost" onClick={async () => {
           if (!confirm("Voltar ao manual original?")) return;
