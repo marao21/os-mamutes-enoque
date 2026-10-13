@@ -11,6 +11,16 @@ import { youtubeId } from "@/lib/content";
 
 const MAX_SIZE = 2_000_000;
 
+/** Converts Google Drive / Dropbox share links into direct audio links. */
+function audioLink(url: string): string {
+  const t = url.trim();
+  if (!t) return "";
+  const m = t.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]{10,})/);
+  if (m) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+  if (/^https?:\/\/(www\.)?dropbox\.com\//.test(t)) return `${t.split(/[?#]/)[0]}?dl=1`;
+  return t;
+}
+
 function pickFile(accept: string, kind: "imagem" | "áudio", onLoad: (dataUrl: string) => void) {
   const input = document.createElement("input");
   input.type = "file";
@@ -67,8 +77,12 @@ export function ManualEditor() {
                 value={s.audio && s.audio.startsWith("data:") ? "" : (s.audio ?? "")}
                 placeholder="Link de áudio (https://…)"
                 onChange={(e) => upd(i, { audio: e.target.value.trim() || null })}
+                onBlur={(e) => upd(i, { audio: audioLink(e.target.value) || null })}
               />
             </div>
+            <p className="text-xs text-muted-foreground">
+              Cole um link do Google Drive, Dropbox ou qualquer endereço direto de áudio (.mp3, .m4a). No Drive, o arquivo precisa estar com acesso “Qualquer pessoa com o link”.
+            </p>
             {s.image && (
               <div className="space-y-1">
                 <img src={s.image} alt="" className="max-h-40 rounded-lg" />
@@ -92,9 +106,10 @@ export function ManualEditor() {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => setRows((r) => [...r, { id: crypto.randomUUID(), title: "Nova seção", body: "" }])}><Plus className="h-4 w-4" /> Seção</Button>
         <Button onClick={async () => {
-          const bad = rows.find((s) => s.video && !youtubeId(s.video));
+          const norm = rows.map((s) => ({ ...s, audio: s.audio && !s.audio.startsWith("data:") ? audioLink(s.audio) || null : s.audio }));
+          const bad = norm.find((s) => s.video && !youtubeId(s.video));
           if (bad) { toast.error(`O vídeo da seção "${bad.title}" não é um link válido do YouTube.`); return; }
-          try { await save("manual", rows); toast.success("Manual salvo"); } catch (e) { toast.error((e as Error).message); }
+          try { await save("manual", norm); toast.success("Manual salvo"); } catch (e) { toast.error((e as Error).message); }
         }}>Salvar</Button>
         <Button variant="ghost" onClick={async () => {
           if (!confirm("Voltar ao manual original?")) return;
