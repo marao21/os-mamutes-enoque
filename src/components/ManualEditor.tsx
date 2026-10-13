@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ImagePlus, Music, Plus, Trash2, Youtube } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Link as LinkIcon, Music, Plus, Trash2, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,6 +60,14 @@ export function ManualEditor() {
               <Button type="button" variant="outline" size="sm" onClick={() => pickFile("audio/*", "áudio", (d) => upd(i, { audio: d }))}>
                 <Music className="h-4 w-4" /> Áudio
               </Button>
+            </div>
+            <div className="flex items-center gap-2">
+              <LinkIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <Input
+                value={s.audio && s.audio.startsWith("data:") ? "" : (s.audio ?? "")}
+                placeholder="Link de áudio (https://…)"
+                onChange={(e) => upd(i, { audio: e.target.value.trim() || null })}
+              />
             </div>
             {s.image && (
               <div className="space-y-1">
