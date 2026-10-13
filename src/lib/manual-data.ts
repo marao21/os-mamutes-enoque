@@ -1,4 +1,11 @@
-export type ManualSection = { id: string; title: string; body: string };
+export type ManualSection = {
+  id: string;
+  title: string;
+  body: string;
+  image?: string | null;
+  video?: string | null;
+  audio?: string | null;
+};
 export const DEFAULT_MANUAL: ManualSection[] = [
  {
   "id": "boas-vindas",
