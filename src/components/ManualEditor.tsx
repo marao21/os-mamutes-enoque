@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ImagePlus, Music, Plus, Trash2, Youtube } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Link as LinkIcon, Music, Plus, Trash2, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
