@@ -22,14 +22,28 @@ export const Route = createFileRoute("/manual")({
 function ManualPage() {
   const sections = useManual();
   const [open, setOpen] = useState<string | null>(sections[0]?.id ?? null);
+  const refs = useRef<Record<string, HTMLElement | null>>({});
+  const toggle = (id: string) => {
+    const next = open === id ? null : id;
+    setOpen(next);
+    if (next) {
+      setTimeout(() => {
+        refs.current[id]?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+  };
   return (
     <Page title="Manual">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Um guia prático para a manada</p>
       <h1 className="mb-4 font-display text-3xl uppercase text-foreground">Manual do Mamute</h1>
       <div className="space-y-2">
         {sections.map((s) => (
-          <section key={s.id} className="rounded-2xl border border-border bg-card">
-            <button onClick={() => setOpen(open === s.id ? null : s.id)} className="flex w-full items-center justify-between p-4 text-left font-semibold text-foreground">
+          <section
+            key={s.id}
+            ref={(el) => { refs.current[s.id] = el; }}
+            className="scroll-mt-20 rounded-2xl border border-border bg-card"
+          >
+            <button onClick={() => toggle(s.id)} className="flex w-full items-center justify-between p-4 text-left font-semibold text-foreground">
               {s.title}
               <ChevronDown className={`h-5 w-5 transition-transform ${open === s.id ? "rotate-180" : ""}`} />
             </button>
