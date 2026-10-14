@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   Home,
   CalendarDays,
@@ -19,6 +19,7 @@ import {
   ChevronDown,
   Timer,
   Radio,
+  ArrowLeft,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -28,6 +29,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { useCustomPages } from "@/lib/content";
 import { systemPageSlug, useSystemPage } from "@/lib/system-pages";
 import { SystemPageContent } from "@/components/SystemPageContent";
+import { Button } from "@/components/ui/button";
 
 const THEMES: { id: Theme; label: string; icon: typeof Sun }[] = [
   { id: "claro", label: "Claro", icon: Sun },
@@ -243,6 +245,8 @@ const TABS = [
 ] as const;
 
 export function Page({ children }: { title: string; kicker?: string; children: ReactNode }) {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   const [user, setUser] = useState<User | null>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const slug = systemPageSlug(pathname);
@@ -266,6 +270,20 @@ export function Page({ children }: { title: string; kicker?: string; children: R
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-6 pt-0 md:max-w-2xl lg:max-w-3xl relative overflow-x-hidden">
       <header className="sticky top-0 z-40 -mx-4 mb-5 flex min-h-16 md:rounded-b-2xl items-center gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Voltar"
+          title="Voltar"
+          disabled={!canGoBack && pathname === "/"}
+          className="h-11 w-11 shrink-0 text-foreground"
+          onClick={() => {
+            if (canGoBack) router.history.back();
+            else void router.navigate({ to: "/" });
+          }}
+        >
+          <ArrowLeft />
+        </Button>
         <img
           src="/mamutes-logo-transparent-256.png"
           alt="Logotipo dos Mamutes"

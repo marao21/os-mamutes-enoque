@@ -17,3 +17,4 @@
 - Leader-uploaded page images use private Supabase Storage with read access restricted to images referenced by published pages (or administrators), so unpublished content is not publicly readable.
 - Built-in tab customization lives in system_pages with has_role-protected writes; the shared Page shell applies rich content, while Home applies ordered section visibility separately so its announcements remain at the top.
 - Render public YouTube videos through the shared VideoPlayer/VideoDialog so all content paths have one accessible, orientation-aware viewing experience.
+- Keep back navigation in the shared Page header using TanStack history with a Home fallback for direct arrivals, so every tab has consistent navigation.

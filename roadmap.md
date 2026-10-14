@@ -1,4 +1,5 @@
 # Page editing
+- [x] Add and verify a shared back button on all tabs, including direct-link fallback to Home.
 - [x] Apply and verify the shared dark video viewer across Home, Manual and custom/system page blocks in portrait and landscape.
 - [x] Add leader editing for built-in tabs, including Home section visibility/order and rich content.
 - [x] Verify public routes, editor tests and database policies; all 11 tests pass.
