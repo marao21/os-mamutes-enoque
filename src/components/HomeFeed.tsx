@@ -6,6 +6,8 @@ import { usePublished, youtubeId, type Announcement, type Video } from "@/lib/co
 import { SYSTEM_TABS } from "@/lib/system-pages";
 import { BOOKS } from "@/lib/bible";
 import { useOverride } from "@/lib/overrides";
+import { VideoDialog } from "@/components/VideoPlayer";
+import { Button } from "@/components/ui/button";
 
 const DISMISS_KEY = "mamutes-avisos-fechados";
 // Assinatura muda se o líder editar o aviso, então ele volta a aparecer.
@@ -163,28 +165,7 @@ export function HomeFeed() {
         </section>
       )}
 
-      <Dialog open={!!playing} onOpenChange={(open) => !open && setPlaying(null)}>
-        <DialogContent className="max-w-3xl border-border bg-card p-3 sm:p-4">
-          <DialogTitle className="font-display text-lg uppercase text-foreground">
-            {playing?.title}
-          </DialogTitle>
-          {playingId && (
-            <div className="aspect-video w-full overflow-hidden rounded-lg">
-              <iframe
-                key={playingId}
-                src={`https://www.youtube-nocookie.com/embed/${playingId}?autoplay=1&rel=0`}
-                title={playing?.title ?? "Vídeo"}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full"
-              />
-            </div>
-          )}
-          {playing?.description && (
-            <p className="text-sm text-muted-foreground">{playing.description}</p>
-          )}
-        </DialogContent>
-      </Dialog>
+      {playingId && <VideoDialog videoId={playingId} title={playing?.title ?? "Vídeo"} open={!!playing} onOpenChange={(open) => { if (!open) setPlaying(null); }} />}
     </>
   );
 }
@@ -257,10 +238,11 @@ function VideoWithToggle({
 }) {
   return (
     <div className="mb-4">
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={onPlay}
-        className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-2 text-left transition-colors hover:bg-secondary"
+        className="flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-2 text-left transition-colors hover:bg-secondary"
       >
         <span className="relative shrink-0">
           <img
@@ -280,7 +262,7 @@ function VideoWithToggle({
           )}
           <span className="text-xs text-gold">Assistir aqui</span>
         </span>
-      </button>
+      </Button>
     </div>
   );
 }

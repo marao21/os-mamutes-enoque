@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { youtubeId } from "@/lib/content";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { internalPageSlug, safeLink, type PageBlock } from "@/lib/page-blocks";
 
 export function ContentLink({ url, children }: { url: string; children: ReactNode }) {
@@ -65,7 +66,7 @@ export function PageBlocks({ blocks, pageTitle }: { blocks: PageBlock[]; pageTit
       {block.type === "image" && <BlockImage block={block} />}
       {block.type === "video" && id && <>
         {block.title && <h2 className="font-display text-xl text-foreground break-words">{block.title}</h2>}
-        <div className="aspect-video overflow-hidden rounded-lg border border-border bg-card"><iframe className="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`} title={block.title || `${pageTitle} — vídeo`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div>
+        <VideoPlayer videoId={id} title={block.title || `${pageTitle} — vídeo`} />
         {block.text && <TextSection text={block.text} collapsed={block.collapsed} />}
       </>}
     </section>;

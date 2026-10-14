@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { Page } from "@/components/Shell";
 import { useManual } from "@/lib/manual";
 import { youtubeId } from "@/lib/content";
+import { VideoPlayer } from "@/components/VideoPlayer";
 
 export const Route = createFileRoute("/manual")({
   head: () => ({
@@ -51,10 +52,7 @@ function ManualPage() {
               <div className="space-y-3 px-4 pb-4 text-sm leading-relaxed text-muted-foreground">
                 {s.image && <img src={s.image} alt={s.title} className="w-full rounded-xl" />}
                 {s.video && youtubeId(s.video) && (
-                  <div className="aspect-video w-full overflow-hidden rounded-xl">
-                    <iframe className="h-full w-full" src={`https://www.youtube.com/embed/${youtubeId(s.video)}`}
-                      title={s.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-                  </div>
+                  <VideoPlayer videoId={youtubeId(s.video) ?? ""} title={s.title} />
                 )}
                 {s.audio && <audio controls src={s.audio} className="w-full" />}
                 {s.body.split(/\n\s*\n/).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
