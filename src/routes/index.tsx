@@ -1,6 +1,7 @@
 import { usePlanRaw, useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Flame, BookOpen, ChevronRight, Globe } from "lucide-react";
+import { Flame, BookOpen, ChevronRight, Globe, CalendarDays, TrendingUp } from "lucide-react";
+import { useMissions } from "@/lib/missions";
 import { Fragment } from "react";
 import { Page } from "@/components/Shell";
 import { HomeFeed, Avisos } from "@/components/HomeFeed";
@@ -38,6 +39,7 @@ function Home() {
   const dev = DEVOTIONALS[0];
   const { data } = useSystemPage("home");
   const content = data ?? defaultSystemPage("home");
+  const { content: missions } = useMissions();
 
   return (
     <Page title="Home">
@@ -46,6 +48,7 @@ function Home() {
        <div className="home-grid grid grid-cols-2 gap-3">
        {normalizeHomeSections(content.home_sections).filter((section) => section.visible).map((section) => <Fragment key={section.id}>
        {section.id === "reading" && today && <section className="home-tile bg-hero">
+         <CalendarDays className="home-tile-icon text-primary" />
          <p className="text-xs font-semibold uppercase text-gold">
           Dia {CURRENT_DAY} de {len} · Plano {len === 365 ? "1 ano" : `${len} dias`}
         </p>
@@ -61,6 +64,7 @@ function Home() {
 
        {section.id === "progress" && <>
          <div className="home-tile">
+          <TrendingUp className="home-tile-icon text-primary" />
           <p className="text-xs text-muted-foreground">{tx("home_progress")}</p>
           <p className="font-display text-3xl text-foreground">{pct}%</p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
@@ -74,9 +78,9 @@ function Home() {
           </p>
         </div>
          <div className="home-tile">
+          <Flame className="home-tile-icon text-gold" />
           <p className="text-xs text-muted-foreground">{tx("home_streak")}</p>
           <p className="flex items-center gap-1 font-display text-3xl text-foreground">
-            <Flame className="h-6 w-6 text-gold" />
             {me?.streak ?? 0}
           </p>
           <p className="mt-2 text-xs text-muted-foreground">{tx("home_streak_sub")}</p>
@@ -84,8 +88,9 @@ function Home() {
        </>}
 
        {section.id === "devotional" && dev && <section className="home-tile transition-colors hover:border-primary">
+         <BookOpen className="home-tile-icon text-gold" />
          <p className="flex items-center gap-2 text-xs font-semibold uppercase text-gold">
-          <BookOpen className="h-4 w-4" /> {tx("home_dev_title")}
+          {tx("home_dev_title")}
         </p>
         <h3 className="mt-2 text-lg font-semibold text-foreground">{dev.title}</h3>
         <Link to="/devocional" className="mt-3 inline-flex items-center text-sm text-primary">
@@ -94,15 +99,17 @@ function Home() {
       </section>}
        {section.id === "feed" && <HomeFeed tiles />}
        {section.id === "feed" && <Link to="/manual" className="home-tile transition-colors hover:border-primary">
-         <p className="flex items-center gap-2 text-xs font-semibold uppercase text-gold"><BookOpen className="h-4 w-4 shrink-0" /> Manual do Mamute</p>
+         <BookOpen className="home-tile-icon text-gold" />
+         <p className="text-xs font-semibold uppercase text-gold">Manual do Mamute</p>
         <h3 className="mt-2 text-lg font-semibold text-foreground">Um guia prático para a manada</h3>
         <span className="mt-3 inline-flex items-center text-sm text-primary">Abrir manual <ChevronRight className="h-4 w-4" /></span>
       </Link>}
        </Fragment>)}
-       <Link to="/missoes" className="home-tile transition-colors hover:border-primary">
-         <Globe className="h-7 w-7 text-gold" />
-         <h3 className="mt-2 font-display text-xl uppercase text-foreground">Missões</h3>
-         <span className="mt-2 inline-flex items-center text-sm text-primary">Contribuir com Pix <ChevronRight className="h-4 w-4 shrink-0" /></span>
+       <Link to="/missoes" className="home-tile home-missions-tile transition-colors hover:border-primary">
+         <Globe className="home-tile-icon text-gold" />
+         <h3 className="font-display uppercase text-foreground">{missions.title}</h3>
+         <p className="mt-1 text-sm font-semibold text-gold">{missions.monthly}<br /><span className="font-normal text-muted-foreground">ou {missions.yearly}</span></p>
+         <span className="inline-flex items-center gap-1 text-sm text-primary">{missions.invitation} <ChevronRight className="h-4 w-4 shrink-0" /></span>
        </Link>
        </div>
       </SystemPageContent>
