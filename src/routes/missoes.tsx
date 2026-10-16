@@ -39,6 +39,14 @@ function Missions() {
       <Globe className="mx-auto h-9 w-9 text-gold" />
       <h1 className="font-display text-3xl uppercase text-foreground">{content.title}</h1>
       <p className="whitespace-pre-line text-muted-foreground">{content.body}</p>
+      <div className="border-y border-border py-5">
+        <p className="text-lg font-semibold text-foreground">{content.invitation}</p>
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+          <p className="font-display text-2xl text-gold">{content.monthly}</p>
+          <span className="text-muted-foreground">ou</span>
+          <p className="font-display text-2xl text-gold">{content.yearly}</p>
+        </div>
+      </div>
       {isLoading ? <p role="status">Carregando Pix…</p> : isError ? <p role="alert" className="text-destructive">Não foi possível carregar o Pix. Tente novamente mais tarde.</p> : <>
         <canvas ref={canvas} aria-label="QR Code Pix para Missões" role="img" className="mx-auto max-w-full rounded-lg" />
         {qrError && <p role="alert" className="text-destructive">QR Code indisponível. Use o Pix copia e cola.</p>}

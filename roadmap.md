@@ -1,4 +1,5 @@
 # Page editing
+- [x] Refine all Home cards and add editable monthly/annual missions contribution copy; verify layout and Pix copying.
 - [x] Add Missões with editable Pix and verify copying and QR display.
 - [x] Make Home cards square in two columns and verify desktop/mobile.
 - [ ] Verify saving Missões as a leader: external Supabase does not provide an authenticated test session.
