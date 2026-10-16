@@ -1,5 +1,5 @@
 # Page editing
-- [ ] Increase system-wide text sizes and verify legibility and fit on mobile and desktop.
+- [x] Increase system-wide text sizes and verify public tabs, square cards and menu at mobile/desktop sizes; 7 regression tests pass.
 - [x] Refine all Home cards and add editable monthly/annual missions contribution copy; verify layout and Pix copying.
 - [x] Add Missões with editable Pix and verify copying and QR display.
 - [x] Make Home cards square in two columns and verify desktop/mobile.
