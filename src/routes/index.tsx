@@ -50,7 +50,7 @@ function Home() {
        {section.id === "reading" && today && <section className="home-tile home-reading-tile bg-hero">
          <CalendarDays className="home-tile-icon text-primary" />
          <p className="text-xs font-semibold uppercase text-gold">
-          Dia {CURRENT_DAY} de {len} · Plano {len === 365 ? "1 ano" : `${len} dias`}
+          Dia {CURRENT_DAY} de {len}
         </p>
          <h2 className="mt-2 font-display text-xl uppercase text-foreground">{today.label}</h2>
         <Link
@@ -101,7 +101,7 @@ function Home() {
        {section.id === "feed" && <Link to="/manual" className="home-tile transition-colors hover:border-primary">
          <BookOpen className="home-tile-icon text-gold" />
          <p className="text-xs font-semibold uppercase text-gold">Manual do Mamute</p>
-        <h3 className="mt-2 text-lg font-semibold text-foreground">Um guia prático para a manada</h3>
+        <h3 className="home-manual-description mt-2 text-lg font-semibold text-foreground">Um guia prático para a manada</h3>
         <span className="mt-3 inline-flex items-center text-sm text-primary">Abrir manual <ChevronRight className="h-4 w-4" /></span>
       </Link>}
        </Fragment>)}

@@ -20,3 +20,4 @@
 - Keep back navigation in the shared Page header using TanStack history with a Home fallback for direct arrivals, so every tab has consistent navigation.
 - Store missions payment content in the existing RLS-protected content_overrides entry and register its public tab in system_pages; this reuses leader editing without changing payment tables.
 - Home uses a shared square tile class and one grid across ordered sections and video items so the two-column layout stays consistent.
+- Maintain typography in shared CSS size tokens and breakpoint overrides, not viewport-scaled fonts; shared controls allow multiline labels so larger text remains usable.
