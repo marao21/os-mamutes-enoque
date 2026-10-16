@@ -10,6 +10,7 @@ export const SYSTEM_TABS = [
   { slug: "pecado", path: "/pecado", label: "Pecado" },
   { slug: "devocional", path: "/devocional", label: "Devocional" },
   { slug: "tempo-com-deus", path: "/tempo-com-deus", label: "Tempo com Deus" },
+  { slug: "missoes", path: "/missoes", label: "Missões" },
 ] as const;
 export type SystemSlug = typeof SYSTEM_TABS[number]["slug"];
 export const HOME_SECTIONS = [

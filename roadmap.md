@@ -1,4 +1,6 @@
 # Page editing
+- [ ] Add Missões with editable Pix and verify copying and QR display.
+- [ ] Make Home cards square in two columns and verify desktop/mobile.
 - [x] Add and verify a shared back button on all tabs, including direct-link fallback to Home.
 - [x] Apply and verify the shared dark video viewer across Home, Manual and custom/system page blocks in portrait and landscape.
 - [x] Add leader editing for built-in tabs, including Home section visibility/order and rich content.
