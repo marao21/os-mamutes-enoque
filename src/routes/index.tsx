@@ -5,6 +5,7 @@ import { useMissions } from "@/lib/missions";
 import { Fragment } from "react";
 import { Page } from "@/components/Shell";
 import { HomeFeed, Avisos } from "@/components/HomeFeed";
+import { MissionsPopup } from "@/components/MissionsPopup";
 import { getPlan } from "@/lib/bible";
 import { usePlanLength } from "@/lib/plan-choice";
 import { CURRENT_DAY, DEVOTIONALS, useStore } from "@/lib/store";
@@ -44,6 +45,7 @@ function Home() {
   return (
     <Page title="Home">
       {content.show_announcements && <Avisos />}
+      <MissionsPopup />
       <SystemPageContent page={content}>
        <div className="home-grid grid grid-cols-2 gap-3">
        {normalizeHomeSections(content.home_sections).filter((section) => section.visible).map((section) => <Fragment key={section.id}>
