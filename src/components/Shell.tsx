@@ -94,7 +94,7 @@ function MenuButton() {
           <Menu className="h-4 w-4" />
         </button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-72 overflow-y-auto bg-card">
+      <SheetContent side="right" className="w-80 max-w-full overflow-y-auto bg-card">
         <SheetHeader>
           <SheetTitle className="font-display uppercase">Menu</SheetTitle>
         </SheetHeader>
@@ -294,10 +294,10 @@ export function Page({ children }: { title: string; kicker?: string; children: R
           className="h-14 w-14 shrink-0 object-contain md:h-16 md:w-16"
         />
         <div className="min-w-0 flex-1">
-          <p className="font-display text-xl uppercase leading-none tracking-wide text-foreground">
+          <p className="font-display text-2xl uppercase leading-none text-foreground">
             Os Mamutes
           </p>
-          <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-gold">
+          <p className="mt-1 text-xs font-semibold uppercase text-gold">
             Desafio Bíblico
           </p>
         </div>
