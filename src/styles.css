@@ -302,6 +302,10 @@
 .home-video-tile > :last-child { padding-top: 0; }
 .home-video-tile .home-video-title { font-size: 14px; line-height: 1.25; }
 .home-tile svg { flex-shrink: 0; }
+@media (max-width: 639px) {
+  .home-reading-tile > .home-tile-icon,
+  .home-missions-tile > .home-tile-icon { display: none; }
+}
 @media (min-width: 640px) {
   .home-grid { gap: 16px; }
   .home-tile { padding: 22px; }

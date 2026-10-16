@@ -47,7 +47,7 @@ function Home() {
       <SystemPageContent page={content}>
        <div className="home-grid grid grid-cols-2 gap-3">
        {normalizeHomeSections(content.home_sections).filter((section) => section.visible).map((section) => <Fragment key={section.id}>
-       {section.id === "reading" && today && <section className="home-tile bg-hero">
+       {section.id === "reading" && today && <section className="home-tile home-reading-tile bg-hero">
          <CalendarDays className="home-tile-icon text-primary" />
          <p className="text-xs font-semibold uppercase text-gold">
           Dia {CURRENT_DAY} de {len} · Plano {len === 365 ? "1 ano" : `${len} dias`}
