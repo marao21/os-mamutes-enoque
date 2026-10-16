@@ -256,27 +256,58 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 8px;
   background-color: var(--card);
-  padding: 12px;
+  padding: 14px;
+  position: relative;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.home-grid { max-width: 600px; margin-inline: auto; }
+.home-tile > :last-child { margin-top: auto; padding-top: 10px; }
+.home-tile > p:first-child {
+  min-height: 30px;
+  font-weight: 600;
 }
 .home-tile .text-xs, .home-tile .text-sm {
-  font-size: 14px;
-  line-height: 1.25;
+  font-size: 13px;
+  line-height: 1.3;
 }
 .home-tile h2, .home-tile h3 {
   font-size: 18px;
-  line-height: 1.2;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
+.home-tile > .text-3xl { font-size: 40px; line-height: 1; margin-top: 8px; }
+.home-tile a, .home-tile > span { min-width: 0; }
+.home-tile a svg, .home-tile > span svg { margin-left: auto; }
+.home-tile:has(a):hover, a.home-tile:hover, button.home-tile:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-elevated);
+}
+.home-video-tile > :last-child { padding-top: 0; }
+.home-video-tile .home-video-title { font-size: 14px; line-height: 1.25; }
 .home-tile svg { flex-shrink: 0; }
 @media (min-width: 640px) {
-  .home-tile { padding: 20px; }
-  .home-tile h2, .home-tile h3 { font-size: 22px; }
+  .home-grid { gap: 16px; }
+  .home-tile { padding: 24px; }
+  .home-tile .text-xs, .home-tile .text-sm { font-size: 15px; }
+  .home-tile h2, .home-tile h3 { font-size: 24px; }
+  .home-tile > .text-3xl { font-size: 56px; }
+  .home-video-tile .home-video-title { font-size: 18px; }
+}
+@media (max-width: 359px) {
+  .home-grid { gap: 8px; }
+  .home-tile { padding: 10px; }
+  .home-tile .text-xs, .home-tile .text-sm { font-size: 12px; }
+  .home-tile h2, .home-tile h3 { font-size: 16px; }
+  .home-tile > p:first-child { min-height: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-tile { transition: none; }
 }
 .video-viewer-frame {
   width: 100%;

@@ -244,7 +244,7 @@ function VideoWithToggle({
         variant="ghost"
         type="button"
         onClick={onPlay}
-         className={tiles ? "home-tile h-auto w-full gap-2 whitespace-normal text-left hover:bg-secondary" : "flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-2 text-left transition-colors hover:bg-secondary"}
+         className={tiles ? "home-tile home-video-tile h-auto w-full gap-2 whitespace-normal text-left hover:bg-secondary" : "flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-2 text-left transition-colors hover:bg-secondary"}
       >
          <span className={tiles ? "relative block w-full shrink-0" : "relative shrink-0"}>
           <img
@@ -256,7 +256,7 @@ function VideoWithToggle({
           <PlayCircle className="absolute inset-0 m-auto h-7 w-7 text-primary-foreground drop-shadow" />
         </span>
          <span className="min-w-0 w-full">
-           <span className="line-clamp-2 block font-semibold text-foreground">{video.title}</span>
+           <span className="home-video-title line-clamp-2 block font-semibold text-foreground">{video.title}</span>
            {!tiles && video.description && (
             <span className="line-clamp-2 block text-sm text-muted-foreground">
               {video.description}
