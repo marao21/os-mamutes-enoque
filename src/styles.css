@@ -355,6 +355,14 @@
   .home-tile { padding: 10px; }
   .home-tile-icon { width: 20px; height: 20px; padding: 3px; margin-bottom: 4px; }
   .home-tile > p:first-child { min-height: 18px; }
+  .home-tile h3:not(.font-display) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .home-video-tile { gap: 4px; }
+  .home-video-tile img { aspect-ratio: 2 / 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-tile { transition: none; }
