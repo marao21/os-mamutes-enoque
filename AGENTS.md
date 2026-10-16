@@ -18,3 +18,5 @@
 - Built-in tab customization lives in system_pages with has_role-protected writes; the shared Page shell applies rich content, while Home applies ordered section visibility separately so its announcements remain at the top.
 - Render public YouTube videos through the shared VideoPlayer/VideoDialog so all content paths have one accessible, orientation-aware viewing experience.
 - Keep back navigation in the shared Page header using TanStack history with a Home fallback for direct arrivals, so every tab has consistent navigation.
+- Store missions payment content in the existing RLS-protected content_overrides entry and register its public tab in system_pages; this reuses leader editing without changing payment tables.
+- Home uses a shared square tile class and one grid across ordered sections and video items so the two-column layout stays consistent.

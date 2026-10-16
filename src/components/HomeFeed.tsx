@@ -143,7 +143,7 @@ function AvisoAudio({ id, playDefault }: { id: string; playDefault: boolean }) {
   );
 }
 
-export function HomeFeed() {
+export function HomeFeed({ tiles = false }: { tiles?: boolean }) {
   const videos = usePublished<Video>("videos", "position", true);
   const [playing, setPlaying] = useState<Video | null>(null);
   const playingId = playing ? youtubeId(playing.youtube_url) : null;
@@ -151,15 +151,15 @@ export function HomeFeed() {
   return (
     <>
       {videos.length > 0 && (
-        <section className="mt-6 space-y-3">
-          <h3 className="flex items-center gap-2 font-display text-lg uppercase text-foreground">
+         <section className={tiles ? "contents" : "mt-6 space-y-3"}>
+           <h3 className={`${tiles ? "col-span-2" : ""} flex items-center gap-2 font-display text-lg uppercase text-foreground`}>
             <PlayCircle className="h-5 w-5 text-primary" /> Vídeos
           </h3>
           {videos.map((v) => {
             const id = youtubeId(v.youtube_url);
             if (!id) return null;
             return (
-              <VideoWithToggle key={v.id} video={v} videoId={id} onPlay={() => setPlaying(v)} />
+               <VideoWithToggle key={v.id} video={v} videoId={id} tiles={tiles} onPlay={() => setPlaying(v)} />
             );
           })}
         </section>
@@ -231,31 +231,33 @@ function VideoWithToggle({
   video,
   videoId,
   onPlay,
+  tiles = false,
 }: {
   video: Video;
   videoId: string;
   onPlay: () => void;
+  tiles?: boolean;
 }) {
   return (
-    <div className="mb-4">
+     <div className={tiles ? "min-w-0" : "mb-4"}>
       <Button
         variant="ghost"
         type="button"
         onClick={onPlay}
-        className="flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-2 text-left transition-colors hover:bg-secondary"
+         className={tiles ? "home-tile h-auto w-full gap-2 whitespace-normal text-left hover:bg-secondary" : "flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-2 text-left transition-colors hover:bg-secondary"}
       >
-        <span className="relative shrink-0">
+         <span className={tiles ? "relative block w-full shrink-0" : "relative shrink-0"}>
           <img
             src={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`}
             alt=""
             loading="lazy"
-            className="h-16 w-28 rounded-lg object-cover"
+             className={tiles ? "aspect-video max-h-36 w-full rounded-md object-cover" : "h-16 w-28 rounded-lg object-cover"}
           />
           <PlayCircle className="absolute inset-0 m-auto h-7 w-7 text-primary-foreground drop-shadow" />
         </span>
-        <span className="min-w-0">
-          <span className="block font-semibold text-foreground">{video.title}</span>
-          {video.description && (
+         <span className="min-w-0 w-full">
+           <span className="line-clamp-2 block font-semibold text-foreground">{video.title}</span>
+           {!tiles && video.description && (
             <span className="line-clamp-2 block text-sm text-muted-foreground">
               {video.description}
             </span>

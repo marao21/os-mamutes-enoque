@@ -1,6 +1,7 @@
 import { usePlanRaw, useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Flame, BookOpen, ChevronRight } from "lucide-react";
+import { Flame, BookOpen, ChevronRight, Globe } from "lucide-react";
+import { Fragment } from "react";
 import { Page } from "@/components/Shell";
 import { HomeFeed, Avisos } from "@/components/HomeFeed";
 import { getPlan } from "@/lib/bible";
@@ -42,12 +43,13 @@ function Home() {
     <Page title="Home">
       {content.show_announcements && <Avisos />}
       <SystemPageContent page={content}>
-      {normalizeHomeSections(content.home_sections).filter((section) => section.visible).map((section) => <div key={section.id}>
-      {section.id === "reading" && today && <section className="rounded-2xl border border-border bg-hero p-5 shadow-elevated">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+       <div className="home-grid grid grid-cols-2 gap-3">
+       {normalizeHomeSections(content.home_sections).filter((section) => section.visible).map((section) => <Fragment key={section.id}>
+       {section.id === "reading" && today && <section className="home-tile bg-hero">
+         <p className="text-xs font-semibold uppercase text-gold">
           Dia {CURRENT_DAY} de {len} · Plano {len === 365 ? "1 ano" : `${len} dias`}
         </p>
-        <h2 className="mt-2 font-display text-2xl uppercase text-foreground">{today.label}</h2>
+         <h2 className="mt-2 font-display text-xl uppercase text-foreground">{today.label}</h2>
         <Link
           to="/biblia"
           search={{ day: CURRENT_DAY, plan: len }}
@@ -57,8 +59,8 @@ function Home() {
         </Link>
       </section>}
 
-      {section.id === "progress" && <section className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-border bg-card p-4">
+       {section.id === "progress" && <>
+         <div className="home-tile">
           <p className="text-xs text-muted-foreground">{tx("home_progress")}</p>
           <p className="font-display text-3xl text-foreground">{pct}%</p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
@@ -71,7 +73,7 @@ function Home() {
             {done.size} de {len} dias
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
+         <div className="home-tile">
           <p className="text-xs text-muted-foreground">{tx("home_streak")}</p>
           <p className="flex items-center gap-1 font-display text-3xl text-foreground">
             <Flame className="h-6 w-6 text-gold" />
@@ -79,10 +81,10 @@ function Home() {
           </p>
           <p className="mt-2 text-xs text-muted-foreground">{tx("home_streak_sub")}</p>
         </div>
-      </section>}
+       </>}
 
-      {section.id === "devotional" && dev && <section className="mt-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+       {section.id === "devotional" && dev && <section className="home-tile transition-colors hover:border-primary">
+         <p className="flex items-center gap-2 text-xs font-semibold uppercase text-gold">
           <BookOpen className="h-4 w-4" /> {tx("home_dev_title")}
         </p>
         <h3 className="mt-2 text-lg font-semibold text-foreground">{dev.title}</h3>
@@ -90,13 +92,19 @@ function Home() {
           {tx("home_dev_link")} <ChevronRight className="h-4 w-4" />
         </Link>
       </section>}
-      {section.id === "feed" && <HomeFeed />}
-      {section.id === "feed" && <Link to="/manual" className="mt-4 block rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold"><BookOpen className="h-4 w-4" /> Manual do Mamute</p>
+       {section.id === "feed" && <HomeFeed tiles />}
+       {section.id === "feed" && <Link to="/manual" className="home-tile transition-colors hover:border-primary">
+         <p className="flex items-center gap-2 text-xs font-semibold uppercase text-gold"><BookOpen className="h-4 w-4 shrink-0" /> Manual do Mamute</p>
         <h3 className="mt-2 text-lg font-semibold text-foreground">Um guia prático para a manada</h3>
         <span className="mt-3 inline-flex items-center text-sm text-primary">Abrir manual <ChevronRight className="h-4 w-4" /></span>
       </Link>}
-      </div>)}
+       </Fragment>)}
+       <Link to="/missoes" className="home-tile transition-colors hover:border-primary">
+         <Globe className="h-7 w-7 text-gold" />
+         <h3 className="mt-2 font-display text-xl uppercase text-foreground">Missões</h3>
+         <span className="mt-2 inline-flex items-center text-sm text-primary">Contribuir com Pix <ChevronRight className="h-4 w-4 shrink-0" /></span>
+       </Link>
+       </div>
       </SystemPageContent>
     </Page>
   );

@@ -251,6 +251,33 @@
 }
 
 /* Rolagem sem barra visível */
+.home-tile {
+  aspect-ratio: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--card);
+  padding: 12px;
+}
+.home-tile .text-xs, .home-tile .text-sm {
+  font-size: 14px;
+  line-height: 1.25;
+}
+.home-tile h2, .home-tile h3 {
+  font-size: 18px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.home-tile svg { flex-shrink: 0; }
+@media (min-width: 640px) {
+  .home-tile { padding: 20px; }
+  .home-tile h2, .home-tile h3 { font-size: 22px; }
+}
 .video-viewer-frame {
   width: 100%;
   height: auto;
