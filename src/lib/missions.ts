@@ -13,3 +13,16 @@ export function useMissions() {
   const query = useOverride<Partial<MissionsContent>>("missions");
   return { ...query, content: { ...DEFAULT_MISSIONS, ...query.data } };
 }
+
+export const DEFAULT_MISSIONS_POPUP = {
+  enabled: true,
+  title: "Você já contribuiu para as missões?",
+  body: "Com R$ 3 por mês (ou R$ 36 por ano) você ajuda a fazer a missão.",
+  yes: "Já contribuí",
+  go: "Contribuir agora",
+};
+export type MissionsPopupContent = typeof DEFAULT_MISSIONS_POPUP;
+export function useMissionsPopup() {
+  const query = useOverride<Partial<MissionsPopupContent>>("missions_popup");
+  return { ...query, content: { ...DEFAULT_MISSIONS_POPUP, ...query.data } };
+}
