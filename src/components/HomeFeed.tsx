@@ -152,9 +152,6 @@ export function HomeFeed({ tiles = false }: { tiles?: boolean }) {
     <>
       {videos.length > 0 && (
          <section className={tiles ? "contents" : "mt-6 space-y-3"}>
-           <h3 className={`${tiles ? "col-span-2" : ""} flex min-w-0 items-center gap-3 py-2 font-sans text-xl font-semibold leading-snug text-foreground`}>
-            <PlayCircle aria-hidden="true" className="h-6 w-6 shrink-0 text-primary" /> Vídeos
-          </h3>
           {videos.map((v) => {
             const id = youtubeId(v.youtube_url);
             if (!id) return null;
