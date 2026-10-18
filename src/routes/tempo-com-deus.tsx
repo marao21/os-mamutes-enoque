@@ -36,7 +36,8 @@ export const Route = createFileRoute("/tempo-com-deus")({
   component: TempoComDeus,
 });
 
-const labelOf = (m: number) => (m % 60 === 0 ? `${m / 60} ${m === 60 ? "HORA" : "HORAS"}` : `${m} MIN`);
+const labelOf = (m: number) =>
+  m % 60 === 0 ? `${m / 60} ${m === 60 ? "HORA" : "HORAS"}` : `${m} MIN`;
 const VERSES = [
   "“Aquietai-vos e sabei que eu sou Deus.” — Salmos 46:10",
   "“Buscai ao Senhor enquanto se pode achar.” — Isaías 55:6",
@@ -50,7 +51,9 @@ export const AMBIENT_SOUNDS: AmbientSound[] = [{ id: "none", label: "Silêncio" 
 
 function fmt(ms: number, long: boolean) {
   const t = Math.ceil(ms / 1000);
-  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const h = Math.floor(t / 3600),
+    m = Math.floor((t % 3600) / 60),
+    s = t % 60;
   const p = (n: number) => String(n).padStart(2, "0");
   return long ? `${p(h)}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
 }
@@ -60,7 +63,9 @@ function TempoComDeus() {
   const [confirm, setConfirm] = useState(false);
   const tx = useTexts();
   const { data: cfg } = useOverride<TempoConfig>("tempo");
-  const mins = cfg?.minutes?.filter((m) => m > 0).length ? cfg.minutes!.filter((m) => m > 0) : DEFAULT_MINUTES;
+  const mins = cfg?.minutes?.filter((m) => m > 0).length
+    ? cfg.minutes!.filter((m) => m > 0)
+    : DEFAULT_MINUTES;
   const OPTIONS = mins.map((min) => ({ min, label: labelOf(min) }));
   const [verse] = useState(() => VERSES[new Date().getDate() % VERSES.length]!);
   const end = () => {
@@ -102,7 +107,9 @@ function TempoComDeus() {
       <Page title={tx("tempo_title")}>
         <section className="flex min-h-[60vh] flex-col items-center justify-center text-center">
           <Heart className="h-12 w-12 text-gold" />
-          <h1 className="mt-4 font-display text-3xl uppercase text-foreground">{tx("tempo_done")}</h1>
+          <h1 className="mt-4 font-display text-3xl uppercase text-foreground">
+            {tx("tempo_done")}
+          </h1>
         </section>
       </Page>
     );
@@ -117,7 +124,9 @@ function TempoComDeus() {
   return (
     <Page title={tx("tempo_title")}>
       <section className="flex min-h-[65vh] flex-col items-center justify-center text-center">
-        <h1 className="font-display text-2xl uppercase tracking-wide text-gold">{tx("tempo_title")}</h1>
+        <h1 className="font-display text-2xl uppercase tracking-wide text-gold">
+          {tx("tempo_title")}
+        </h1>
         <p
           className="mt-6 font-display text-7xl tabular-nums text-foreground sm:text-8xl"
           aria-live="off"

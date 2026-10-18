@@ -58,7 +58,9 @@ function Pecado() {
             style={{ width: `${pct}%` }}
           />
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">{done.length} de {DAYS.length} dias concluídos</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {done.length} de {DAYS.length} dias concluídos
+        </p>
       </section>
       <ul className="space-y-2">
         {DAYS.map(({ ref, chapter: ch, tema, verse: v }, i) => {

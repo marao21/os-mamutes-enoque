@@ -48,9 +48,7 @@ function Oferta() {
           <h2 className="mt-1 font-display text-xl uppercase text-foreground">
             {tx("oferta_headline")}
           </h2>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {tx("oferta_help")}
-          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{tx("oferta_help")}</p>
         </div>
         {opts.length === 0 && (
           <div className="px-4 py-6 text-center">

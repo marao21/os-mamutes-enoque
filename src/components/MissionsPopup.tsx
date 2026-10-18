@@ -34,7 +34,12 @@ export function MissionsPopup() {
     setOpen(false);
   };
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) close();
+      }}
+    >
       <DialogContent
         aria-describedby={undefined}
         className="w-[calc(100%-2rem)] max-w-sm gap-0 overflow-hidden rounded-3xl border border-gold/70 bg-card p-0 text-center shadow-elevated"
@@ -44,7 +49,9 @@ export function MissionsPopup() {
           <Globe className="mx-auto h-10 w-10 text-gold" />
           <p className="mt-4 font-display text-xl uppercase text-foreground">{content.title}</p>
           {content.body && (
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{content.body}</p>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+              {content.body}
+            </p>
           )}
           <div className="mt-5 grid gap-2">
             <Button asChild className="w-full" onClick={close}>

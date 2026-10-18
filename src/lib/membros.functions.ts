@@ -32,26 +32,27 @@ export const listMembros = createServerFn({ method: "GET" })
     };
 
     // 1) Contas de autenticação (todos os cadastros do sistema).
-    if (process.env["SUPABASE_SERVICE_ROLE_KEY"]) try {
-      let page = 1;
-      for (;;) {
-        const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
-        if (error) break;
-        const users = data?.users ?? [];
-        for (const u of users) {
-          add({
-            id: u.id,
-            nome: (u.user_metadata?.["full_name"] as string | undefined) ?? u.email ?? u.id,
-            email: u.email ?? "",
-            criado_em: u.created_at ?? null,
-          });
+    if (process.env["SUPABASE_SERVICE_ROLE_KEY"])
+      try {
+        let page = 1;
+        for (;;) {
+          const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+          if (error) break;
+          const users = data?.users ?? [];
+          for (const u of users) {
+            add({
+              id: u.id,
+              nome: (u.user_metadata?.["full_name"] as string | undefined) ?? u.email ?? u.id,
+              email: u.email ?? "",
+              criado_em: u.created_at ?? null,
+            });
+          }
+          if (users.length < 1000) break;
+          page += 1;
         }
-        if (users.length < 1000) break;
-        page += 1;
+      } catch {
+        // Se a listagem de contas falhar, seguimos com as outras fontes.
       }
-    } catch {
-      // Se a listagem de contas falhar, seguimos com as outras fontes.
-    }
 
     // 2) Perfis públicos.
     const { data: profiles } = await context.supabase

@@ -127,10 +127,20 @@ function MenuButton() {
           >
             <Radio className="h-5 w-5" /> Rádio Mamutes
           </Link>
-          <Link to="/manual" onClick={() => setOpen(false)} className={item} activeProps={{ className: "text-primary" }}>
+          <Link
+            to="/manual"
+            onClick={() => setOpen(false)}
+            className={item}
+            activeProps={{ className: "text-primary" }}
+          >
             <BookOpen className="h-5 w-5" /> Manual do Mamute
           </Link>
-          <Link to="/missoes" onClick={() => setOpen(false)} className={item} activeProps={{ className: "text-primary" }}>
+          <Link
+            to="/missoes"
+            onClick={() => setOpen(false)}
+            className={item}
+            activeProps={{ className: "text-primary" }}
+          >
             <Globe className="h-5 w-5" /> Missões
           </Link>
           {pages.length > 0 && (
@@ -294,18 +304,16 @@ export function Page({ children }: { title: string; kicker?: string; children: R
           className="h-14 w-14 shrink-0 object-contain md:h-16 md:w-16"
         />
         <div className="min-w-0 flex-1">
-          <p className="font-display text-2xl uppercase leading-none text-foreground">
-            Os Mamutes
-          </p>
-          <p className="mt-1 text-xs font-semibold uppercase text-gold">
-            Desafio Bíblico
-          </p>
+          <p className="font-display text-2xl uppercase leading-none text-foreground">Os Mamutes</p>
+          <p className="mt-1 text-xs font-semibold uppercase text-gold">Desafio Bíblico</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <MenuButton />
         </div>
       </header>
-      <div className="relative z-10">{content ? <SystemPageContent page={content}>{children}</SystemPageContent> : children}</div>
+      <div className="relative z-10">
+        {content ? <SystemPageContent page={content}>{children}</SystemPageContent> : children}
+      </div>
     </main>
   );
 }

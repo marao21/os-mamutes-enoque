@@ -283,10 +283,18 @@ const BASE_DEFAULT: PlanDay[] = PLAN_180_RAW.map((d, i) => ({
   refs: toRefs(d.s),
 }));
 
-export function getPlan(len: PlanLength, raw?: { label: string; s: [number, number, number][] }[]): PlanDay[] {
-  const BASE: PlanDay[] = raw && raw !== PLAN_180_RAW
-    ? raw.map((d, i) => ({ day: i + 1, label: d.label || labelOf(toRefs(d.s)), refs: toRefs(d.s) }))
-    : BASE_DEFAULT;
+export function getPlan(
+  len: PlanLength,
+  raw?: { label: string; s: [number, number, number][] }[],
+): PlanDay[] {
+  const BASE: PlanDay[] =
+    raw && raw !== PLAN_180_RAW
+      ? raw.map((d, i) => ({
+          day: i + 1,
+          label: d.label || labelOf(toRefs(d.s)),
+          refs: toRefs(d.s),
+        }))
+      : BASE_DEFAULT;
   if (len === 180) return BASE;
   if (len === 90) {
     return Array.from({ length: 90 }, (_, i) => {

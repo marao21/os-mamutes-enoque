@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { db } from "@/lib/content";
 
 export const DEFAULT_ALARM = "/alarme-tempo.mp3";
@@ -30,10 +38,19 @@ function wavUrl(seconds: number, sample: (t: number) => number) {
   const buf = new ArrayBuffer(44 + n * 2);
   const v = new DataView(buf);
   const w = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true);
-  v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  w(0, "RIFF");
+  v.setUint32(4, 36 + n * 2, true);
+  w(8, "WAVE");
+  w(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  w(36, "data");
+  v.setUint32(40, n * 2, true);
   for (let i = 0; i < n; i++) {
     const x = Math.max(-1, Math.min(1, sample(i / rate)));
     v.setInt16(44 + i * 2, x * 32767, true);
@@ -69,9 +86,16 @@ function getAudio() {
 function setCard(title: string, artist: string, playing: boolean) {
   try {
     if (!("mediaSession" in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: "Os Mamutes", artwork: ARTWORK });
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title,
+      artist,
+      album: "Os Mamutes",
+      artwork: ARTWORK,
+    });
     navigator.mediaSession.playbackState = playing ? "playing" : "paused";
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 function setCardPosition(durationMs: number, remainingMs: number) {
@@ -79,7 +103,9 @@ function setCardPosition(durationMs: number, remainingMs: number) {
     const d = durationMs / 1000;
     const pos = Math.min(d, Math.max(0, (durationMs - remainingMs) / 1000));
     navigator.mediaSession?.setPositionState?.({ duration: d, position: pos, playbackRate: 1 });
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 function playKeepAlive() {
@@ -95,7 +121,12 @@ function playAlarm() {
   const a = getAudio();
   a.src = alarmSrc!;
   a.volume = 1;
-  a.onerror = () => { if (a.src.indexOf(DEFAULT_ALARM) < 0) { a.src = DEFAULT_ALARM; void a.play().catch(() => {}); } };
+  a.onerror = () => {
+    if (a.src.indexOf(DEFAULT_ALARM) < 0) {
+      a.src = DEFAULT_ALARM;
+      void a.play().catch(() => {});
+    }
+  };
   void a.play().catch(() => {});
   setCard("⏰ Tempo com Deus terminou", "Toque para parar o alarme", true);
 }
@@ -112,7 +143,9 @@ function stopAudio() {
       navigator.mediaSession.metadata = null;
       navigator.mediaSession.playbackState = "none";
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 async function showEndNotification() {
@@ -128,7 +161,9 @@ async function showEndNotification() {
     } as NotificationOptions;
     if (reg) await reg.showNotification("Os Mamutes — Alarme", opts);
     else new Notification("Os Mamutes — Alarme", opts);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 type Ctx = {
@@ -153,20 +188,32 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
 
   useEffect(() => {
-    void db.from("content_overrides").select("data").eq("key", "tempo").maybeSingle().then(({ data }: { data: { data: unknown } | null }) => {
-      const a = (data?.data as TempoConfig | null)?.audio;
-      customAlarm = typeof a === "string" && a ? a : null;
-    }, () => {});
+    void db
+      .from("content_overrides")
+      .select("data")
+      .eq("key", "tempo")
+      .maybeSingle()
+      .then(
+        ({ data }: { data: { data: unknown } | null }) => {
+          const a = (data?.data as TempoConfig | null)?.audio;
+          customAlarm = typeof a === "string" && a ? a : null;
+        },
+        () => {},
+      );
   }, []);
 
   // Keep the screen on while the timer runs so the countdown and alarm never sleep.
   const acquireWakeLock = useCallback(async () => {
     try {
-      const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
+      const nav = navigator as Navigator & {
+        wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> };
+      };
       if (nav.wakeLock && !wakeLock.current) {
         wakeLock.current = await nav.wakeLock.request("screen");
       }
-    } catch { /* unsupported or denied */ }
+    } catch {
+      /* unsupported or denied */
+    }
   }, []);
 
   const releaseWakeLock = useCallback(() => {
@@ -199,10 +246,16 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
     stopAudio();
     if (vibTimer.current) clearInterval(vibTimer.current);
     vibTimer.current = null;
-    try { navigator.vibrate?.(0); } catch { /* ignore */ }
-    void navigator.serviceWorker?.getRegistration().then((r) =>
-      r?.getNotifications({ tag: "tempo-com-deus" }).then((ns) => ns.forEach((n) => n.close())),
-    );
+    try {
+      navigator.vibrate?.(0);
+    } catch {
+      /* ignore */
+    }
+    void navigator.serviceWorker
+      ?.getRegistration()
+      .then((r) =>
+        r?.getNotifications({ tag: "tempo-com-deus" }).then((ns) => ns.forEach((n) => n.close())),
+      );
     setState((s) => {
       if (s?.status === "done") localStorage.removeItem(KEY);
       return s?.status === "done" ? null : s;
@@ -213,10 +266,18 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
     setRinging(true);
     playAlarm();
     void showEndNotification();
-    try { navigator.vibrate?.([600, 300, 600, 300, 600]); } catch { /* ignore */ }
+    try {
+      navigator.vibrate?.([600, 300, 600, 300, 600]);
+    } catch {
+      /* ignore */
+    }
     if (vibTimer.current) clearInterval(vibTimer.current);
     vibTimer.current = window.setInterval(() => {
-      try { navigator.vibrate?.([600, 300, 600]); } catch { /* ignore */ }
+      try {
+        navigator.vibrate?.([600, 300, 600]);
+      } catch {
+        /* ignore */
+      }
       if (audio && audio.paused) void audio.play().catch(() => {});
     }, 2000);
   }, []);
@@ -234,7 +295,9 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
         setState(s);
         ring();
       } else setState(s);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }, [ring]);
 
   useEffect(() => {
@@ -275,7 +338,11 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
     if (!("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
     const set = (k: MediaSessionAction, fn: (() => void) | null) => {
-      try { ms.setActionHandler(k, fn); } catch { /* unsupported */ }
+      try {
+        ms.setActionHandler(k, fn);
+      } catch {
+        /* unsupported */
+      }
     };
     if (ringing) {
       set("play", () => actions.current.stopAlarm());
@@ -297,15 +364,29 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
       void Notification.requestPermission().catch(() => {});
     }
     playKeepAlive(); // unlocks audio on this tap and keeps the timer alive in background
-    const n = Date.now(), d = min * 60_000;
-    save({ durationMs: d, status: "running", endAt: n + d, remainingMs: d, pausedAt: null, startedAt: n });
+    const n = Date.now(),
+      d = min * 60_000;
+    save({
+      durationMs: d,
+      status: "running",
+      endAt: n + d,
+      remainingMs: d,
+      pausedAt: null,
+      startedAt: n,
+    });
     setNow(n);
   };
   const pause = () => {
     if (!state || state.status !== "running") return;
     const n = Date.now();
     audio?.pause();
-    save({ ...state, status: "paused", remainingMs: remainingOf(state, n), endAt: null, pausedAt: n });
+    save({
+      ...state,
+      status: "paused",
+      remainingMs: remainingOf(state, n),
+      endAt: null,
+      pausedAt: n,
+    });
   };
   const resume = () => {
     if (!state || state.status !== "paused") return;
@@ -323,7 +404,9 @@ export function PrayerTimerProvider({ children }: { children: ReactNode }) {
   actions.current = { pause, resume, end, stopAlarm };
 
   return (
-    <TimerCtx.Provider value={{ state, now, ringing, start, pause, resume, restart, end, stopAlarm }}>
+    <TimerCtx.Provider
+      value={{ state, now, ringing, start, pause, resume, restart, end, stopAlarm }}
+    >
       {children}
       {ringing && (
         <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-background/95 p-6 text-center">

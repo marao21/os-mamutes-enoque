@@ -17,12 +17,28 @@ export type PageBlock = {
 };
 
 export const blockLabels: Record<BlockType, string> = {
-  heading: "Título", subtitle: "Subtítulo", text: "Texto", link: "Link",
-  image: "Imagem", video: "Vídeo",
+  heading: "Título",
+  subtitle: "Subtítulo",
+  text: "Texto",
+  link: "Link",
+  image: "Imagem",
+  video: "Vídeo",
 };
 
 export function newBlock(type: BlockType): PageBlock {
-  return { id: crypto.randomUUID(), type, text: "", url: "", title: "", path: "", alt: "", collapsed: false, align: "left", width: "full", href: "" };
+  return {
+    id: crypto.randomUUID(),
+    type,
+    text: "",
+    url: "",
+    title: "",
+    path: "",
+    alt: "",
+    collapsed: false,
+    align: "left",
+    width: "full",
+    href: "",
+  };
 }
 
 // Null means the page still uses the original video/body format; [] means deliberately empty.
@@ -30,10 +46,35 @@ export function blocksForPage(page: CustomPage): PageBlock[] {
   if (Array.isArray(page.content_blocks)) return page.content_blocks;
   return [
     ...pageVideos(page).map((v, i): PageBlock => ({
-      id: `legacy-video-${i}`, type: "video", url: v.url, title: v.title, text: v.text,
-      path: "", alt: "", collapsed: true, align: "left", width: "full", href: "",
+      id: `legacy-video-${i}`,
+      type: "video",
+      url: v.url,
+      title: v.title,
+      text: v.text,
+      path: "",
+      alt: "",
+      collapsed: true,
+      align: "left",
+      width: "full",
+      href: "",
     })),
-    ...(page.body ? [{ id: "legacy-body", type: "text" as const, text: page.body, url: "", title: "", path: "", alt: "", collapsed: false, align: "left" as const, width: "full" as const, href: "" }] : []),
+    ...(page.body
+      ? [
+          {
+            id: "legacy-body",
+            type: "text" as const,
+            text: page.body,
+            url: "",
+            title: "",
+            path: "",
+            alt: "",
+            collapsed: false,
+            align: "left" as const,
+            width: "full" as const,
+            href: "",
+          },
+        ]
+      : []),
   ];
 }
 
@@ -43,20 +84,29 @@ export function safeLink(url: string): string | null {
   try {
     const parsed = new URL(value);
     return ["https:", "http:", "mailto:", "tel:"].includes(parsed.protocol) ? value : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export function internalPageSlug(url: string): string | null {
   const match = url.match(/^\/p\/([^/?#]+)$/);
   if (!match?.[1]) return null;
-  try { return decodeURIComponent(match[1]); } catch { return null; }
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
 }
 
 export function blockError(block: PageBlock): string | null {
   if (block.type === "video" && !youtubeId(block.url)) return "Informe um link válido do YouTube.";
-  if (block.type === "image" && !block.path && !/^https:\/\//.test(block.url)) return "Envie uma imagem ou informe um endereço HTTPS.";
-  if (block.type === "link" && (!block.text.trim() || !safeLink(block.url))) return "Informe o texto e um destino válido para o link.";
-  if (["text", "heading", "subtitle"].includes(block.type) && !block.text.trim()) return "Preencha o conteúdo ou remova este item.";
+  if (block.type === "image" && !block.path && !/^https:\/\//.test(block.url))
+    return "Envie uma imagem ou informe um endereço HTTPS.";
+  if (block.type === "link" && (!block.text.trim() || !safeLink(block.url)))
+    return "Informe o texto e um destino válido para o link.";
+  if (["text", "heading", "subtitle"].includes(block.type) && !block.text.trim())
+    return "Preencha o conteúdo ou remova este item.";
   return null;
 }
 

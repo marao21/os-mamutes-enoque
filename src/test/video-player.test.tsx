@@ -10,7 +10,10 @@ describe("shared video viewer", () => {
     const dialog = screen.getByRole("dialog", { name: "Estudo bíblico" });
     expect(dialog).toHaveClass("bg-video-backdrop", "video-viewer");
     const iframe = dialog.querySelector("iframe");
-    expect(iframe).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1");
+    expect(iframe).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1",
+    );
     expect(iframe).toHaveAttribute("allowfullscreen");
     fireEvent.click(screen.getByRole("button", { name: "Fechar vídeo" }));
     expect(screen.queryByRole("dialog")).toBeNull();

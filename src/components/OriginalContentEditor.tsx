@@ -12,8 +12,15 @@ import { DEFAULT_STATIONS, useStations, type Station } from "@/lib/radio";
 import { PLAN_180_RAW } from "@/lib/plan-data";
 import { DEFAULT_ALARM, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-timer";
 import {
-  DEFAULT_PECADO, TEXT_FIELDS, resetOverride, useOverride, usePecadoDays, usePlanRaw,
-  useSaveOverride, type PecadoDay, type PlanRaw,
+  DEFAULT_PECADO,
+  TEXT_FIELDS,
+  resetOverride,
+  useOverride,
+  usePecadoDays,
+  usePlanRaw,
+  useSaveOverride,
+  type PecadoDay,
+  type PlanRaw,
 } from "@/lib/overrides";
 
 const SECTIONS = [
@@ -32,8 +39,11 @@ export function OriginalContentEditor() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 rounded-xl border border-border bg-secondary p-1">
         {SECTIONS.map((s) => (
-          <button key={s.id} onClick={() => setSec(s.id)}
-            className={`rounded-lg px-2 py-2 text-xs font-bold ${sec === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+          <button
+            key={s.id}
+            onClick={() => setSec(s.id)}
+            className={`rounded-lg px-2 py-2 text-xs font-bold ${sec === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+          >
             {s.label}
           </button>
         ))}
@@ -53,8 +63,13 @@ function useResetter(key: string) {
   const qc = useQueryClient();
   return async () => {
     if (!confirm("Voltar ao conteúdo original?")) return;
-    try { await resetOverride(key); await qc.invalidateQueries({ queryKey: ["override", key] }); toast.success("Restaurado"); }
-    catch (e) { toast.error((e as Error).message); }
+    try {
+      await resetOverride(key);
+      await qc.invalidateQueries({ queryKey: ["override", key] });
+      toast.success("Restaurado");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   };
 }
 
@@ -63,7 +78,9 @@ function TextsEditor() {
   const save = useSaveOverride();
   const [vals, setVals] = useState<Record<string, string>>({});
   const reset = useResetter("texts");
-  useEffect(() => { setVals(data ?? {}); }, [data]);
+  useEffect(() => {
+    setVals(data ?? {});
+  }, [data]);
   return (
     <div className="space-y-5">
       {TEXT_FIELDS.map((t) => (
@@ -73,17 +90,35 @@ function TextsEditor() {
             {t.fields.map((f) => (
               <div key={f.key}>
                 <Label className="text-xs">{f.label}</Label>
-                <Input value={vals[f.key] ?? ""} placeholder={f.def}
-                  onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} />
+                <Input
+                  value={vals[f.key] ?? ""}
+                  placeholder={f.def}
+                  onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })}
+                />
               </div>
             ))}
           </div>
         </div>
       ))}
-      <p className="text-xs text-muted-foreground">Campo vazio = usa o texto original (mostrado em cinza).</p>
+      <p className="text-xs text-muted-foreground">
+        Campo vazio = usa o texto original (mostrado em cinza).
+      </p>
       <div className="flex gap-2">
-        <Button onClick={async () => { try { await save("texts", vals); toast.success("Textos salvos"); } catch (e) { toast.error((e as Error).message); } }}>Salvar textos</Button>
-        <Button variant="outline" onClick={reset}>Restaurar original</Button>
+        <Button
+          onClick={async () => {
+            try {
+              await save("texts", vals);
+              toast.success("Textos salvos");
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          Salvar textos
+        </Button>
+        <Button variant="outline" onClick={reset}>
+          Restaurar original
+        </Button>
       </div>
     </div>
   );
@@ -94,29 +129,82 @@ function PecadoEditor() {
   const save = useSaveOverride();
   const reset = useResetter("pecado_days");
   const [days, setDays] = useState<PecadoDay[]>(current);
-  useEffect(() => { setDays(current); }, [current]);
-  const upd = (i: number, p: Partial<PecadoDay>) => setDays(days.map((d, j) => (j === i ? { ...d, ...p } : d)));
+  useEffect(() => {
+    setDays(current);
+  }, [current]);
+  const upd = (i: number, p: Partial<PecadoDay>) =>
+    setDays(days.map((d, j) => (j === i ? { ...d, ...p } : d)));
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">Os dias abrem o livro de Romanos no capítulo e versículo indicados.</p>
+      <p className="text-xs text-muted-foreground">
+        Os dias abrem o livro de Romanos no capítulo e versículo indicados.
+      </p>
       {days.map((d, i) => (
         <div key={i} className="rounded-xl border border-border bg-card p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-bold uppercase text-gold">Dia {i + 1}</span>
-            <Button size="icon" variant="ghost" aria-label="Remover dia" onClick={() => setDays(days.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Remover dia"
+              onClick={() => setDays(days.filter((_, j) => j !== i))}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <div><Label className="text-xs">Referência</Label><Input value={d.ref} onChange={(e) => upd(i, { ref: e.target.value })} /></div>
-            <div><Label className="text-xs">Tema</Label><Input value={d.tema} onChange={(e) => upd(i, { tema: e.target.value })} /></div>
-            <div><Label className="text-xs">Capítulo de Romanos</Label><Input type="number" min={1} max={16} value={d.chapter} onChange={(e) => upd(i, { chapter: Math.max(1, Number(e.target.value) || 1) })} /></div>
-            <div><Label className="text-xs">Versículo inicial</Label><Input type="number" min={1} value={d.verse} onChange={(e) => upd(i, { verse: Math.max(1, Number(e.target.value) || 1) })} /></div>
+            <div>
+              <Label className="text-xs">Referência</Label>
+              <Input value={d.ref} onChange={(e) => upd(i, { ref: e.target.value })} />
+            </div>
+            <div>
+              <Label className="text-xs">Tema</Label>
+              <Input value={d.tema} onChange={(e) => upd(i, { tema: e.target.value })} />
+            </div>
+            <div>
+              <Label className="text-xs">Capítulo de Romanos</Label>
+              <Input
+                type="number"
+                min={1}
+                max={16}
+                value={d.chapter}
+                onChange={(e) => upd(i, { chapter: Math.max(1, Number(e.target.value) || 1) })}
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Versículo inicial</Label>
+              <Input
+                type="number"
+                min={1}
+                value={d.verse}
+                onChange={(e) => upd(i, { verse: Math.max(1, Number(e.target.value) || 1) })}
+              />
+            </div>
           </div>
         </div>
       ))}
-      <Button variant="outline" onClick={() => setDays([...days, { ref: "Romanos ", chapter: 1, tema: "", verse: 1 }])}><Plus className="h-4 w-4" /> Adicionar dia</Button>
+      <Button
+        variant="outline"
+        onClick={() => setDays([...days, { ref: "Romanos ", chapter: 1, tema: "", verse: 1 }])}
+      >
+        <Plus className="h-4 w-4" /> Adicionar dia
+      </Button>
       <div className="flex gap-2">
-        <Button onClick={async () => { try { await save("pecado_days", days); toast.success("Dias salvos"); } catch (e) { toast.error((e as Error).message); } }}>Salvar dias</Button>
-        <Button variant="outline" onClick={reset}>Restaurar original ({DEFAULT_PECADO.length} dias)</Button>
+        <Button
+          onClick={async () => {
+            try {
+              await save("pecado_days", days);
+              toast.success("Dias salvos");
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          Salvar dias
+        </Button>
+        <Button variant="outline" onClick={reset}>
+          Restaurar original ({DEFAULT_PECADO.length} dias)
+        </Button>
       </div>
     </div>
   );
@@ -128,44 +216,120 @@ function PlanEditor() {
   const reset = useResetter("plan180");
   const [plan, setPlan] = useState<PlanRaw>(current);
   const [day, setDay] = useState(1);
-  useEffect(() => { setPlan(current); }, [current]);
+  useEffect(() => {
+    setPlan(current);
+  }, [current]);
   const d = plan[day - 1]!;
-  const updDay = (p: Partial<PlanRaw[number]>) => setPlan(plan.map((x, j) => (j === day - 1 ? { ...x, ...p } : x)));
+  const updDay = (p: Partial<PlanRaw[number]>) =>
+    setPlan(plan.map((x, j) => (j === day - 1 ? { ...x, ...p } : x)));
   const updSeg = (k: number, idx: 0 | 1 | 2, v: number) =>
-    updDay({ s: d.s.map((seg, j) => (j === k ? (seg.map((n, m) => (m === idx ? v : n)) as [number, number, number]) : seg)) });
+    updDay({
+      s: d.s.map((seg, j) =>
+        j === k ? (seg.map((n, m) => (m === idx ? v : n)) as [number, number, number]) : seg,
+      ),
+    });
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">Edite o plano de 180 dias. Os planos de 90 dias e 1 ano são montados automaticamente a partir dele.</p>
+      <p className="text-xs text-muted-foreground">
+        Edite o plano de 180 dias. Os planos de 90 dias e 1 ano são montados automaticamente a
+        partir dele.
+      </p>
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" disabled={day <= 1} onClick={() => setDay(day - 1)}>‹</Button>
+        <Button variant="outline" size="sm" disabled={day <= 1} onClick={() => setDay(day - 1)}>
+          ‹
+        </Button>
         <Label className="text-sm">Dia</Label>
-        <Input className="w-24" type="number" min={1} max={180} value={day} onChange={(e) => setDay(Math.min(180, Math.max(1, Number(e.target.value) || 1)))} />
+        <Input
+          className="w-24"
+          type="number"
+          min={1}
+          max={180}
+          value={day}
+          onChange={(e) => setDay(Math.min(180, Math.max(1, Number(e.target.value) || 1)))}
+        />
         <span className="text-xs text-muted-foreground">de 180</span>
-        <Button variant="outline" size="sm" disabled={day >= 180} onClick={() => setDay(day + 1)}>›</Button>
+        <Button variant="outline" size="sm" disabled={day >= 180} onClick={() => setDay(day + 1)}>
+          ›
+        </Button>
       </div>
       <div className="rounded-xl border border-border bg-card p-3 space-y-3">
-        <div><Label className="text-xs">Nome do dia</Label><Input value={d.label} onChange={(e) => updDay({ label: e.target.value })} /></div>
+        <div>
+          <Label className="text-xs">Nome do dia</Label>
+          <Input value={d.label} onChange={(e) => updDay({ label: e.target.value })} />
+        </div>
         {d.s.map(([b, a, z], k) => (
           <div key={k} className="grid grid-cols-[1fr_70px_70px_auto] items-end gap-2">
             <div>
               <Label className="text-xs">Livro</Label>
-              <select className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={b}
-                onChange={(e) => updSeg(k, 0, Number(e.target.value))}>
-                {BOOKS.map((bk, i) => <option key={i} value={i}>{bk.pt}</option>)}
+              <select
+                className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
+                value={b}
+                onChange={(e) => updSeg(k, 0, Number(e.target.value))}
+              >
+                {BOOKS.map((bk, i) => (
+                  <option key={i} value={i}>
+                    {bk.pt}
+                  </option>
+                ))}
               </select>
             </div>
-            <div><Label className="text-xs">De</Label><Input type="number" min={1} max={BOOKS[b]!.ch} value={a} onChange={(e) => updSeg(k, 1, Math.max(1, Number(e.target.value) || 1))} /></div>
-            <div><Label className="text-xs">Até</Label><Input type="number" min={a} max={BOOKS[b]!.ch} value={z} onChange={(e) => updSeg(k, 2, Math.max(a, Math.min(BOOKS[b]!.ch, Number(e.target.value) || a)))} /></div>
-            <Button size="icon" variant="ghost" aria-label="Remover trecho" disabled={d.s.length <= 1} onClick={() => updDay({ s: d.s.filter((_, j) => j !== k) })}><Trash2 className="h-4 w-4" /></Button>
+            <div>
+              <Label className="text-xs">De</Label>
+              <Input
+                type="number"
+                min={1}
+                max={BOOKS[b]!.ch}
+                value={a}
+                onChange={(e) => updSeg(k, 1, Math.max(1, Number(e.target.value) || 1))}
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Até</Label>
+              <Input
+                type="number"
+                min={a}
+                max={BOOKS[b]!.ch}
+                value={z}
+                onChange={(e) =>
+                  updSeg(k, 2, Math.max(a, Math.min(BOOKS[b]!.ch, Number(e.target.value) || a)))
+                }
+              />
+            </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Remover trecho"
+              disabled={d.s.length <= 1}
+              onClick={() => updDay({ s: d.s.filter((_, j) => j !== k) })}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" onClick={() => updDay({ s: [...d.s, [0, 1, 1]] })}><Plus className="h-4 w-4" /> Adicionar trecho</Button>
+        <Button variant="outline" size="sm" onClick={() => updDay({ s: [...d.s, [0, 1, 1]] })}>
+          <Plus className="h-4 w-4" /> Adicionar trecho
+        </Button>
       </div>
       <div className="flex gap-2">
-        <Button onClick={async () => { try { await save("plan180", plan); toast.success("Plano salvo"); } catch (e) { toast.error((e as Error).message); } }}>Salvar plano</Button>
-        <Button variant="outline" onClick={reset}>Restaurar original</Button>
+        <Button
+          onClick={async () => {
+            try {
+              await save("plan180", plan);
+              toast.success("Plano salvo");
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          Salvar plano
+        </Button>
+        <Button variant="outline" onClick={reset}>
+          Restaurar original
+        </Button>
       </div>
-      {plan === PLAN_180_RAW && <p className="text-xs text-muted-foreground">Usando o plano original.</p>}
+      {plan === PLAN_180_RAW && (
+        <p className="text-xs text-muted-foreground">Usando o plano original.</p>
+      )}
     </div>
   );
 }
@@ -175,28 +339,67 @@ function RadioEditor() {
   const save = useSaveOverride();
   const reset = useResetter("radios");
   const [list, setList] = useState<Station[]>(current);
-  useEffect(() => { setList(current); }, [current]);
-  const upd = (i: number, p: Partial<Station>) => setList(list.map((s, j) => (j === i ? { ...s, ...p } : s)));
+  useEffect(() => {
+    setList(current);
+  }, [current]);
+  const upd = (i: number, p: Partial<Station>) =>
+    setList(list.map((s, j) => (j === i ? { ...s, ...p } : s)));
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">Coloque o nome e o link do player da rádio (links .m3u8, /listen, /live etc.).</p>
+      <p className="text-xs text-muted-foreground">
+        Coloque o nome e o link do player da rádio (links .m3u8, /listen, /live etc.).
+      </p>
       {list.map((s, i) => (
         <div key={s.id} className="rounded-xl border border-border bg-card p-3 space-y-2">
           <div className="flex items-center gap-2">
-            <Input value={s.name} placeholder="Nome da rádio" onChange={(e) => upd(i, { name: e.target.value })} />
-            <Button size="icon" variant="ghost" aria-label="Remover rádio" onClick={() => setList(list.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+            <Input
+              value={s.name}
+              placeholder="Nome da rádio"
+              onChange={(e) => upd(i, { name: e.target.value })}
+            />
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Remover rádio"
+              onClick={() => setList(list.filter((_, j) => j !== i))}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
-          <Input value={s.url} placeholder="https://…" onChange={(e) => upd(i, { url: e.target.value.trim() })} />
+          <Input
+            value={s.url}
+            placeholder="https://…"
+            onChange={(e) => upd(i, { url: e.target.value.trim() })}
+          />
         </div>
       ))}
-      <Button variant="outline" onClick={() => setList([...list, { id: crypto.randomUUID(), name: "", url: "" }])}><Plus className="h-4 w-4" /> Adicionar rádio</Button>
+      <Button
+        variant="outline"
+        onClick={() => setList([...list, { id: crypto.randomUUID(), name: "", url: "" }])}
+      >
+        <Plus className="h-4 w-4" /> Adicionar rádio
+      </Button>
       <div className="flex gap-2">
-        <Button onClick={async () => {
-          const clean = list.filter((s) => s.name.trim() && /^https:\/\//.test(s.url));
-          if (clean.length !== list.length) { toast.error("Cada rádio precisa de nome e link começando com https://"); return; }
-          try { await save("radios", clean); toast.success("Rádios salvas"); } catch (e) { toast.error((e as Error).message); }
-        }}>Salvar rádios</Button>
-        <Button variant="outline" onClick={reset}>Restaurar original ({DEFAULT_STATIONS.length})</Button>
+        <Button
+          onClick={async () => {
+            const clean = list.filter((s) => s.name.trim() && /^https:\/\//.test(s.url));
+            if (clean.length !== list.length) {
+              toast.error("Cada rádio precisa de nome e link começando com https://");
+              return;
+            }
+            try {
+              await save("radios", clean);
+              toast.success("Rádios salvas");
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          Salvar rádios
+        </Button>
+        <Button variant="outline" onClick={reset}>
+          Restaurar original ({DEFAULT_STATIONS.length})
+        </Button>
       </div>
     </div>
   );
@@ -208,13 +411,25 @@ function TempoEditor() {
   const reset = useResetter("tempo");
   const [mins, setMins] = useState<number[]>(DEFAULT_MINUTES);
   const [audio, setAudio] = useState<string | null>(null);
-  useEffect(() => { setMins(data?.minutes?.length ? data.minutes : DEFAULT_MINUTES); setAudio(data?.audio ?? null); }, [data]);
+  useEffect(() => {
+    setMins(data?.minutes?.length ? data.minutes : DEFAULT_MINUTES);
+    setAudio(data?.audio ?? null);
+  }, [data]);
   const pick = (f?: File) => {
     if (!f) return;
-    if (!f.type.startsWith("audio/")) { toast.error("Escolha um arquivo de áudio (mp3, m4a, wav)"); return; }
-    if (f.size > 2_000_000) { toast.error("O áudio precisa ter no máximo 2 MB"); return; }
+    if (!f.type.startsWith("audio/")) {
+      toast.error("Escolha um arquivo de áudio (mp3, m4a, wav)");
+      return;
+    }
+    if (f.size > 2_000_000) {
+      toast.error("O áudio precisa ter no máximo 2 MB");
+      return;
+    }
     const r = new FileReader();
-    r.onload = () => { setAudio(String(r.result)); toast.success("Áudio carregado — toque em Salvar"); };
+    r.onload = () => {
+      setAudio(String(r.result));
+      toast.success("Áudio carregado — toque em Salvar");
+    };
     r.readAsDataURL(f);
   };
   return (
@@ -223,23 +438,64 @@ function TempoEditor() {
         <p className="font-display text-lg uppercase text-gold">Tempos (minutos)</p>
         {mins.map((m, i) => (
           <div key={i} className="flex items-center gap-2">
-            <Input type="number" min={1} max={600} value={m} onChange={(e) => setMins(mins.map((x, j) => (j === i ? Math.max(1, Number(e.target.value) || 1) : x)))} />
+            <Input
+              type="number"
+              min={1}
+              max={600}
+              value={m}
+              onChange={(e) =>
+                setMins(
+                  mins.map((x, j) => (j === i ? Math.max(1, Number(e.target.value) || 1) : x)),
+                )
+              }
+            />
             <span className="text-xs text-muted-foreground">min</span>
-            <Button size="icon" variant="ghost" aria-label="Remover tempo" disabled={mins.length <= 1} onClick={() => setMins(mins.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Remover tempo"
+              disabled={mins.length <= 1}
+              onClick={() => setMins(mins.filter((_, j) => j !== i))}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" onClick={() => setMins([...mins, 20])}><Plus className="h-4 w-4" /> Adicionar tempo</Button>
+        <Button variant="outline" size="sm" onClick={() => setMins([...mins, 20])}>
+          <Plus className="h-4 w-4" /> Adicionar tempo
+        </Button>
       </div>
       <div className="rounded-xl border border-border bg-card p-3 space-y-2">
         <p className="font-display text-lg uppercase text-gold">Áudio do alarme</p>
-        <p className="text-xs text-muted-foreground">{audio ? "Usando áudio personalizado." : "Usando o áudio original \"O tempo de oração terminou\"."}</p>
+        <p className="text-xs text-muted-foreground">
+          {audio
+            ? "Usando áudio personalizado."
+            : 'Usando o áudio original "O tempo de oração terminou".'}
+        </p>
         <audio controls src={audio || DEFAULT_ALARM} className="w-full" />
         <Input type="file" accept="audio/*" onChange={(e) => pick(e.target.files?.[0])} />
-        {audio && <Button variant="outline" size="sm" onClick={() => setAudio(null)}>Voltar ao áudio original</Button>}
+        {audio && (
+          <Button variant="outline" size="sm" onClick={() => setAudio(null)}>
+            Voltar ao áudio original
+          </Button>
+        )}
       </div>
       <div className="flex gap-2">
-        <Button onClick={async () => { try { await save("tempo", { minutes: [...mins].sort((a, b) => a - b), audio }); toast.success("Tempo com Deus salvo"); } catch (e) { toast.error((e as Error).message); } }}>Salvar</Button>
-        <Button variant="outline" onClick={reset}>Restaurar original</Button>
+        <Button
+          onClick={async () => {
+            try {
+              await save("tempo", { minutes: [...mins].sort((a, b) => a - b), audio });
+              toast.success("Tempo com Deus salvo");
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          Salvar
+        </Button>
+        <Button variant="outline" onClick={reset}>
+          Restaurar original
+        </Button>
       </div>
     </div>
   );

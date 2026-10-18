@@ -151,7 +151,9 @@ function AdminRoute() {
       </div>
       <Tabs defaultValue="sistema">
         <TabsList className="grid h-auto w-full grid-cols-4 gap-1 sm:grid-cols-8">
-          <TabsTrigger value="sistema" aria-label="Editar abas" title="Editar abas"><FileText className="h-4 w-4" /></TabsTrigger>
+          <TabsTrigger value="sistema" aria-label="Editar abas" title="Editar abas">
+            <FileText className="h-4 w-4" />
+          </TabsTrigger>
           <TabsTrigger value="avisos" aria-label="Avisos">
             <Megaphone className="h-4 w-4" />
           </TabsTrigger>
@@ -177,7 +179,9 @@ function AdminRoute() {
         <TabsContent value="sistema">
           <SystemPagesEditor />
           <div className="mt-8 border-t border-border pt-6">
-            <h2 className="mb-3 font-display text-xl uppercase text-foreground">Conteúdo original das abas</h2>
+            <h2 className="mb-3 font-display text-xl uppercase text-foreground">
+              Conteúdo original das abas
+            </h2>
             <OriginalContentEditor />
           </div>
         </TabsContent>
@@ -277,7 +281,11 @@ function AvisosTab() {
           <Input placeholder="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
           <Textarea placeholder="Mensagem" value={body} onChange={(e) => setBody(e.target.value)} />
           <Label className="text-sm">Link do aviso (opcional)</Label>
-          <select value={linkType} onChange={(e) => setLinkType(e.target.value)} className={selectCls}>
+          <select
+            value={linkType}
+            onChange={(e) => setLinkType(e.target.value)}
+            className={selectCls}
+          >
             <option value="">Sem link</option>
             {SYSTEM_TABS.map((t) => (
               <option key={t.slug} value={t.path}>
@@ -308,7 +316,11 @@ function AvisosTab() {
                   </option>
                 ))}
               </select>
-              <select value={chapter} onChange={(e) => setChapter(Number(e.target.value))} className={selectCls}>
+              <select
+                value={chapter}
+                onChange={(e) => setChapter(Number(e.target.value))}
+                className={selectCls}
+              >
                 {Array.from({ length: BOOKS[bookIdx]!.ch }, (_, i) => (
                   <option key={i + 1} value={i + 1}>
                     Capítulo {i + 1}
@@ -322,7 +334,8 @@ function AvisosTab() {
           )}
           <Label className="text-sm">Áudio do aviso (opcional, até 2 MB)</Label>
           <p className="text-xs text-muted-foreground">
-            Sem áudio aqui, o aviso toca o som padrão do líder. Envie um arquivo só se quiser trocar o som deste aviso.
+            Sem áudio aqui, o aviso toca o som padrão do líder. Envie um arquivo só se quiser trocar
+            o som deste aviso.
           </p>
           <Input
             type="file"
@@ -330,7 +343,8 @@ function AvisosTab() {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              if (!f.type.startsWith("audio/")) return void toast.error("Escolha um arquivo de áudio");
+              if (!f.type.startsWith("audio/"))
+                return void toast.error("Escolha um arquivo de áudio");
               if (f.size > 2_000_000) return void toast.error("O áudio precisa ter no máximo 2 MB");
               const r = new FileReader();
               r.onload = () => setAudio(String(r.result));
@@ -340,7 +354,9 @@ function AvisosTab() {
           {audio && (
             <div className="space-y-1">
               <audio controls src={audio} className="w-full" />
-              <Button variant="outline" size="sm" onClick={() => setAudio(null)}>Remover áudio</Button>
+              <Button variant="outline" size="sm" onClick={() => setAudio(null)}>
+                Remover áudio
+              </Button>
             </div>
           )}
           <Button
@@ -349,7 +365,11 @@ function AvisosTab() {
             onClick={async () => {
               const { data: row, error } = await db
                 .from("announcements")
-                .insert({ title: title.trim(), body: body.trim() || null, link_url: linkUrl || null })
+                .insert({
+                  title: title.trim(),
+                  body: body.trim() || null,
+                  link_url: linkUrl || null,
+                })
                 .select("id")
                 .single();
               if (fail(error)) return;
@@ -530,55 +550,176 @@ function PaginasTab() {
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
   const load = useCallback(async () => {
-    const { data, error } = await db.from("custom_pages").select("*").order("position").order("created_at");
+    const { data, error } = await db
+      .from("custom_pages")
+      .select("*")
+      .order("position")
+      .order("created_at");
     if (!fail(error)) setRows(data ?? []);
   }, []);
-  useEffect(() => { void load(); }, [load]);
-  const reset = () => { setEditing(null); setTitle(""); setBlocks([]); setShowInMenu(false); setPreview(false); };
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const reset = () => {
+    setEditing(null);
+    setTitle("");
+    setBlocks([]);
+    setShowInMenu(false);
+    setPreview(false);
+  };
   const validation = blocks.map(blockError).find(Boolean);
   async function save() {
     if (!title.trim() || validation || saving) return;
     setSaving(true);
     try {
-      const videos = blocks.filter((b) => b.type === "video").map((b) => ({ url: b.url.trim(), title: b.title.trim(), text: b.text }));
-      const data = { title: title.trim(), content_blocks: blocks, show_in_menu: showInMenu,
-        body: blocks.filter((b) => b.type === "text").map((b) => b.text).join("\n\n") || null,
-        videos, youtube_url: videos[0]?.url ?? null, youtube_urls: videos.map((v) => v.url) };
+      const videos = blocks
+        .filter((b) => b.type === "video")
+        .map((b) => ({ url: b.url.trim(), title: b.title.trim(), text: b.text }));
+      const data = {
+        title: title.trim(),
+        content_blocks: blocks,
+        show_in_menu: showInMenu,
+        body:
+          blocks
+            .filter((b) => b.type === "text")
+            .map((b) => b.text)
+            .join("\n\n") || null,
+        videos,
+        youtube_url: videos[0]?.url ?? null,
+        youtube_urls: videos.map((v) => v.url),
+      };
       const { error } = editing
         ? await db.from("custom_pages").update(data).eq("id", editing)
-        : await db.from("custom_pages").insert({ ...data, slug: `${slugify(title)}-${crypto.randomUUID().slice(0, 8)}`, position: rows.length });
+        : await db.from("custom_pages").insert({
+            ...data,
+            slug: `${slugify(title)}-${crypto.randomUUID().slice(0, 8)}`,
+            position: rows.length,
+          });
       if (fail(error)) return;
-      toast.success(editing ? "Página atualizada" : showInMenu ? "Página criada no menu" : "Página criada — acesso somente pelo link");
-      reset(); await load();
-    } catch { toast.error("Não foi possível salvar a página."); }
-    finally { setSaving(false); }
+      toast.success(
+        editing
+          ? "Página atualizada"
+          : showInMenu
+            ? "Página criada no menu"
+            : "Página criada — acesso somente pelo link",
+      );
+      reset();
+      await load();
+    } catch {
+      toast.error("Não foi possível salvar a página.");
+    } finally {
+      setSaving(false);
+    }
   }
-  return <>
-    <Box title={editing ? "Editar página" : "Nova aba no menu"}>
-      <div className="space-y-4">
-        <Label htmlFor="page-title">Nome da página</Label>
-        <Input id="page-title" placeholder="Nome da página (ex.: Discipulado de 30 dias)" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <div className="flex items-center justify-between gap-3"><Label htmlFor="page-menu">Mostrar no menu</Label><Switch id="page-menu" checked={showInMenu} onCheckedChange={setShowInMenu} /></div>
-        <div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={() => setPreview((v) => !v)}>{preview ? "Voltar à edição" : "Pré-visualizar"}</Button></div>
-        {preview ? <article className="space-y-5"><h1 className="font-display text-3xl text-foreground break-words">{title}</h1><PageBlocks blocks={blocks} pageTitle={title} /></article> : <PageBlockEditor blocks={blocks} onChange={setBlocks} pages={rows} />}
-        {validation && <p role="alert" className="text-sm text-destructive">{validation}</p>}
-        <div className="flex gap-2"><Button disabled={!title.trim() || !!validation || saving} className="flex-1" onClick={() => void save()}>{saving ? "Salvando…" : editing ? "Salvar página" : "Criar página"}</Button>{editing && <Button variant="outline" onClick={reset}>Cancelar</Button>}</div>
-      </div>
-    </Box>
-    <Box title={`Páginas (${rows.length})`}>
-      {rows.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma página cadastrada.</p>}
-      {rows.map((p) => <div key={p.id}>
-        <Row title={p.title} sub={p.show_in_menu === false ? "Fora do menu · acessível por link" : "No menu"} published={p.published}
-          onToggle={async (published) => { fail((await db.from("custom_pages").update({ published }).eq("id", p.id)).error); void load(); }}
-          onDelete={async () => { fail((await db.from("custom_pages").delete().eq("id", p.id)).error); void load(); }} />
-        <div className="mb-4 flex flex-wrap gap-2">
-          <Button variant="link" size="sm" onClick={() => { setEditing(p.id); setTitle(p.title); setBlocks(blocksForPage(p)); setShowInMenu(p.show_in_menu !== false); setPreview(false); }}>Editar</Button>
-          <Button variant="link" size="sm" asChild><Link to="/p/$slug" params={{ slug: p.slug }}>Abrir página</Link></Button>
-          <Button variant="outline" size="sm" onClick={async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/p/${encodeURIComponent(p.slug)}`); toast.success("Link copiado"); } catch { toast.error("Não foi possível copiar o link."); } }}>Copiar link</Button>
+  return (
+    <>
+      <Box title={editing ? "Editar página" : "Nova aba no menu"}>
+        <div className="space-y-4">
+          <Label htmlFor="page-title">Nome da página</Label>
+          <Input
+            id="page-title"
+            placeholder="Nome da página (ex.: Discipulado de 30 dias)"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="page-menu">Mostrar no menu</Label>
+            <Switch id="page-menu" checked={showInMenu} onCheckedChange={setShowInMenu} />
+          </div>
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" size="sm" onClick={() => setPreview((v) => !v)}>
+              {preview ? "Voltar à edição" : "Pré-visualizar"}
+            </Button>
+          </div>
+          {preview ? (
+            <article className="space-y-5">
+              <h1 className="font-display text-3xl text-foreground break-words">{title}</h1>
+              <PageBlocks blocks={blocks} pageTitle={title} />
+            </article>
+          ) : (
+            <PageBlockEditor blocks={blocks} onChange={setBlocks} pages={rows} />
+          )}
+          {validation && (
+            <p role="alert" className="text-sm text-destructive">
+              {validation}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button
+              disabled={!title.trim() || !!validation || saving}
+              className="flex-1"
+              onClick={() => void save()}
+            >
+              {saving ? "Salvando…" : editing ? "Salvar página" : "Criar página"}
+            </Button>
+            {editing && (
+              <Button variant="outline" onClick={reset}>
+                Cancelar
+              </Button>
+            )}
+          </div>
         </div>
-      </div>)}
-    </Box>
-  </>;
+      </Box>
+      <Box title={`Páginas (${rows.length})`}>
+        {rows.length === 0 && (
+          <p className="text-sm text-muted-foreground">Nenhuma página cadastrada.</p>
+        )}
+        {rows.map((p) => (
+          <div key={p.id}>
+            <Row
+              title={p.title}
+              sub={p.show_in_menu === false ? "Fora do menu · acessível por link" : "No menu"}
+              published={p.published}
+              onToggle={async (published) => {
+                fail((await db.from("custom_pages").update({ published }).eq("id", p.id)).error);
+                void load();
+              }}
+              onDelete={async () => {
+                fail((await db.from("custom_pages").delete().eq("id", p.id)).error);
+                void load();
+              }}
+            />
+            <div className="mb-4 flex flex-wrap gap-2">
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => {
+                  setEditing(p.id);
+                  setTitle(p.title);
+                  setBlocks(blocksForPage(p));
+                  setShowInMenu(p.show_in_menu !== false);
+                  setPreview(false);
+                }}
+              >
+                Editar
+              </Button>
+              <Button variant="link" size="sm" asChild>
+                <Link to="/p/$slug" params={{ slug: p.slug }}>
+                  Abrir página
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      `${window.location.origin}/p/${encodeURIComponent(p.slug)}`,
+                    );
+                    toast.success("Link copiado");
+                  } catch {
+                    toast.error("Não foi possível copiar o link.");
+                  }
+                }}
+              >
+                Copiar link
+              </Button>
+            </div>
+          </div>
+        ))}
+      </Box>
+    </>
+  );
 }
 
 function Row({
