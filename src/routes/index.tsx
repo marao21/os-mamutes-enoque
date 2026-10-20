@@ -142,7 +142,7 @@ function Home() {
             className="home-tile home-missions-tile transition-colors hover:border-primary"
           >
             <img
-              src={missoesCardAsset.url}
+              src={missions.cardImage || missoesCardAsset.url}
               alt="Para que todo o Brasil ouça"
               className="home-tile-image"
             />

@@ -1,7 +1,9 @@
 import { useOverride } from "@/lib/overrides";
+import missoesCardAsset from "@/assets/missoes-card.png.asset.json";
 
 export const DEFAULT_MISSIONS = {
   title: "Missões",
+  cardImage: missoesCardAsset.url,
   body: "Contribua com as missões da Igreja Batista Belém.",
   monthly: "R$ 3 por mês",
   yearly: "R$ 36 por ano",
