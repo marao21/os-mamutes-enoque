@@ -15,7 +15,7 @@ export const TEXT_FIELDS: { tab: string; fields: { key: string; label: string; d
         { key: "home_progress", label: "Título do progresso", def: "Progresso" },
         { key: "home_streak", label: "Título da ofensiva", def: "Ofensiva" },
         { key: "home_streak_sub", label: "Texto da ofensiva", def: "dias seguidos" },
-        { key: "home_dev_title", label: "Título do devocional", def: "Devocional do dia" },
+        { key: "home_dev_title", label: "Título do devocional", def: "Diário da Expedição" },
         { key: "home_dev_link", label: "Link do devocional", def: "Ler completo" },
       ],
     },
@@ -59,10 +59,10 @@ export const TEXT_FIELDS: { tab: string; fields: { key: string; label: string; d
       ],
     },
     {
-      tab: "Devocional",
+      tab: "Diário da Expedição",
       fields: [
         { key: "dev_kicker", label: "Subtítulo", def: "Todos os dias do ano" },
-        { key: "dev_title", label: "Título", def: "Devocional Diário" },
+        { key: "dev_title", label: "Título", def: "Diário da Expedição" },
       ],
     },
     {

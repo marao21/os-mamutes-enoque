@@ -114,7 +114,7 @@ describe("built-in tab editing", () => {
       target: { value: "Nossa Home" },
     });
     fireEvent.click(screen.getByRole("switch", { name: "Progresso e ofensiva" }));
-    fireEvent.click(screen.getByRole("button", { name: "Subir Devocional do dia" }));
+    fireEvent.click(screen.getByRole("button", { name: "Subir Diário da Expedição" }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações da aba" }));
     await waitFor(() => expect(store.writes).toHaveBeenCalledOnce());
     expect(store.rows["home"]?.title).toBe("Nossa Home");

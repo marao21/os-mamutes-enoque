@@ -21,6 +21,8 @@ import {
   Radio,
   ArrowLeft,
   Globe,
+  Images,
+  ShoppingBag,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -143,6 +145,22 @@ function MenuButton() {
           >
             <Globe className="h-5 w-5" /> Missões
           </Link>
+          <Link
+            to="/galeria"
+            onClick={() => setOpen(false)}
+            className={item}
+            activeProps={{ className: "text-primary" }}
+          >
+            <Images className="h-5 w-5" /> Galeria
+          </Link>
+          <Link
+            to="/lojinha"
+            onClick={() => setOpen(false)}
+            className={item}
+            activeProps={{ className: "text-primary" }}
+          >
+            <ShoppingBag className="h-5 w-5" /> Lojinha
+          </Link>
           {pages.length > 0 && (
             <p className="mt-3 px-3 text-xs font-semibold uppercase tracking-wider text-gold">
               Mais
@@ -255,7 +273,7 @@ const TABS = [
   { to: "/biblia", label: "Bíblia", icon: BookMarked },
   { to: "/oferta", label: "Oferta", icon: HandCoins },
   { to: "/pecado", label: "Pecado", icon: ShieldCheck },
-  { to: "/devocional", label: "Devocional", icon: BookOpen },
+  { to: "/devocional", label: "Diário da Expedição", icon: BookOpen },
 ] as const;
 
 export function Page({ children }: { title: string; kicker?: string; children: ReactNode }) {

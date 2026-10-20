@@ -163,7 +163,7 @@ function AdminRoute() {
           <TabsTrigger value="pix" aria-label="Oferta">
             <HandCoins className="h-4 w-4" />
           </TabsTrigger>
-          <TabsTrigger value="devocional" aria-label="Devocional">
+          <TabsTrigger value="devocional" aria-label="Diário da Expedição">
             <BookOpen className="h-4 w-4" />
           </TabsTrigger>
           <TabsTrigger value="paginas" aria-label="Páginas">
@@ -1007,7 +1007,7 @@ function DevocionalTab() {
               });
               if (!fail(error)) {
                 setCustom(true);
-                toast.success("Devocional salvo");
+                toast.success("Diário da Expedição salvo");
               }
             }}
           >

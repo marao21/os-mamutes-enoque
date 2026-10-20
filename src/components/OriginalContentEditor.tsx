@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ManualEditor } from "@/components/ManualEditor";
 import { MissionsEditor } from "@/components/MissionsEditor";
+import { GalleryEditor } from "@/components/GalleryEditor";
+import { ShopEditor } from "@/components/ShopEditor";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -31,6 +33,8 @@ const SECTIONS = [
   { id: "tempo", label: "Tempo com Deus" },
   { id: "manual", label: "Manual" },
   { id: "missoes", label: "Missões" },
+  { id: "galeria", label: "Galeria" },
+  { id: "lojinha", label: "Lojinha" },
 ] as const;
 
 export function OriginalContentEditor() {
@@ -55,6 +59,8 @@ export function OriginalContentEditor() {
       {sec === "tempo" && <TempoEditor />}
       {sec === "manual" && <ManualEditor />}
       {sec === "missoes" && <MissionsEditor />}
+      {sec === "galeria" && <GalleryEditor />}
+      {sec === "lojinha" && <ShopEditor />}
     </div>
   );
 }

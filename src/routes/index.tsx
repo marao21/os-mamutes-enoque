@@ -1,6 +1,15 @@
 import { usePlanRaw, useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Flame, BookOpen, ChevronRight, Globe, CalendarDays, TrendingUp } from "lucide-react";
+import {
+  Flame,
+  BookOpen,
+  ChevronRight,
+  Globe,
+  CalendarDays,
+  TrendingUp,
+  Images,
+  ShoppingBag,
+} from "lucide-react";
 import { useMissions } from "@/lib/missions";
 import { Fragment } from "react";
 import { Page } from "@/components/Shell";
@@ -141,6 +150,22 @@ function Home() {
             </p>
             <span className="inline-flex items-center gap-1 text-sm text-primary">
               {missions.invitation} <ChevronRight className="h-4 w-4 shrink-0" />
+            </span>
+          </Link>
+          <Link to="/galeria" className="home-tile transition-colors hover:border-primary">
+            <Images className="home-tile-icon text-gold" />
+            <h3 className="font-display uppercase text-foreground">Galeria</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Fotos e vídeos das expedições</p>
+            <span className="inline-flex items-center gap-1 text-sm text-primary">
+              Ver galeria <ChevronRight className="h-4 w-4 shrink-0" />
+            </span>
+          </Link>
+          <Link to="/lojinha" className="home-tile transition-colors hover:border-primary">
+            <ShoppingBag className="home-tile-icon text-gold" />
+            <h3 className="font-display uppercase text-foreground">Lojinha</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Produtos da manada</p>
+            <span className="inline-flex items-center gap-1 text-sm text-primary">
+              Ver produtos <ChevronRight className="h-4 w-4 shrink-0" />
             </span>
           </Link>
         </div>
