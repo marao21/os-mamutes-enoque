@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BibliaRouteImport } from './routes/biblia'
 import { Route as DevocionalRouteImport } from './routes/devocional'
 import { Route as GaleriaRouteImport } from './routes/galeria'
+import { Route as HinosRouteImport } from './routes/hinos'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LojinhaRouteImport } from './routes/lojinha'
 import { Route as ManualRouteImport } from './routes/manual'
@@ -49,6 +50,11 @@ const DevocionalRoute = DevocionalRouteImport.update({
 const GaleriaRoute = GaleriaRouteImport.update({
   id: '/galeria',
   path: '/galeria',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HinosRoute = HinosRouteImport.update({
+  id: '/hinos',
+  path: '/hinos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/galeria': typeof GaleriaRoute
+  '/hinos': typeof HinosRoute
   '/login': typeof LoginRoute
   '/lojinha': typeof LojinhaRoute
   '/manual': typeof ManualRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/galeria': typeof GaleriaRoute
+  '/hinos': typeof HinosRoute
   '/login': typeof LoginRoute
   '/lojinha': typeof LojinhaRoute
   '/manual': typeof ManualRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/galeria': typeof GaleriaRoute
+  '/hinos': typeof HinosRoute
   '/login': typeof LoginRoute
   '/lojinha': typeof LojinhaRoute
   '/manual': typeof ManualRoute
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/biblia'
     | '/devocional'
     | '/galeria'
+    | '/hinos'
     | '/login'
     | '/lojinha'
     | '/manual'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/biblia'
     | '/devocional'
     | '/galeria'
+    | '/hinos'
     | '/login'
     | '/lojinha'
     | '/manual'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/biblia'
     | '/devocional'
     | '/galeria'
+    | '/hinos'
     | '/login'
     | '/lojinha'
     | '/manual'
@@ -225,6 +237,7 @@ export interface RootRouteChildren {
   BibliaRoute: typeof BibliaRoute
   DevocionalRoute: typeof DevocionalRoute
   GaleriaRoute: typeof GaleriaRoute
+  HinosRoute: typeof HinosRoute
   LoginRoute: typeof LoginRoute
   LojinhaRoute: typeof LojinhaRoute
   ManualRoute: typeof ManualRoute
@@ -273,6 +286,13 @@ declare module '@tanstack/react-router' {
       path: '/galeria'
       fullPath: '/galeria'
       preLoaderRoute: typeof GaleriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hinos': {
+      id: '/hinos'
+      path: '/hinos'
+      fullPath: '/hinos'
+      preLoaderRoute: typeof HinosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -361,6 +381,7 @@ const rootRouteChildren: RootRouteChildren = {
   BibliaRoute: BibliaRoute,
   DevocionalRoute: DevocionalRoute,
   GaleriaRoute: GaleriaRoute,
+  HinosRoute: HinosRoute,
   LoginRoute: LoginRoute,
   LojinhaRoute: LojinhaRoute,
   ManualRoute: ManualRoute,

@@ -75,16 +75,30 @@ export const BOOKS: Book[] = [
   ["Apocalipse", "revelation", 22],
 ].map(([pt, en, ch]) => ({ pt: pt as string, en: en as string, ch: ch as number }));
 
-export const VERSIONS = [
-  { id: "ACF11", label: "ACF", lang: "pt" },
-  { id: "ARC09", label: "ARC", lang: "pt" },
-  { id: "ARA", label: "ARA", lang: "pt" },
-  { id: "NAA", label: "NAA", lang: "pt" },
+// Versions with a `file` ship inside the app (public/bible) and work offline;
+// the others are loaded from bolls.life chapter by chapter.
+export const VERSIONS: { id: string; label: string; lang: string; file?: string }[] = [
+  { id: "NVI", label: "NVI", lang: "pt", file: "nvi" },
+  { id: "ACF11", label: "ACF", lang: "pt", file: "acf" },
+  { id: "ARC09", label: "ARC", lang: "pt", file: "arc" },
+  { id: "ARA", label: "ARA", lang: "pt", file: "ara" },
+  { id: "AA", label: "AA", lang: "pt", file: "aa" },
+  { id: "NAA", label: "NAA", lang: "pt", file: "naa" },
+  { id: "NVT", label: "NVT", lang: "pt", file: "nvt" },
+  { id: "NTLH", label: "NTLH", lang: "pt", file: "ntlh" },
   { id: "NBV07", label: "NBV", lang: "pt" },
   { id: "KJA", label: "KJA", lang: "pt" },
-  { id: "NVT", label: "NVT", lang: "pt" },
-  { id: "NTLH", label: "NTLH", lang: "pt" },
 ];
+
+export const DEFAULT_VERSION = "NVI";
+
+export const BUNDLED_BIBLE_FILES = VERSIONS.flatMap((v) =>
+  v.file ? [`/bible/${v.file}.json`] : [],
+);
+
+export function isBundledVersion(version: string) {
+  return Boolean(VERSIONS.find((v) => v.id === version)?.file);
+}
 
 export type Verse = { verse: number; text: string };
 
@@ -109,12 +123,45 @@ const clean = (t: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// Whole translation as books → chapters → verse texts, in BOOKS order.
+const bundledBibles = new Map<string, Promise<string[][][]>>();
+
+function loadBundledBible(file: string): Promise<string[][][]> {
+  let pending = bundledBibles.get(file);
+  if (!pending) {
+    pending = fetch(`/bible/${file}.json`).then(async (response) => {
+      if (!response.ok) throw new Error("Não foi possível abrir a Bíblia.");
+      return (await response.json()) as string[][][];
+    });
+    pending.catch(() => bundledBibles.delete(file));
+    bundledBibles.set(file, pending);
+  }
+  return pending;
+}
+
+async function bundledChapter(file: string, bookIndex: number, chapter: number) {
+  let bible: string[][][];
+  try {
+    bible = await loadBundledBible(file);
+  } catch (error) {
+    if (typeof navigator !== "undefined" && !navigator.onLine)
+      throw new OfflineChapterUnavailableError();
+    throw error;
+  }
+  const texts = bible[bookIndex]?.[chapter - 1];
+  if (!texts?.length) throw new Error("Capítulo não encontrado nesta tradução.");
+  return texts.map((text, index) => ({ verse: index + 1, text }));
+}
+
 export async function fetchChapter(
   bookIndex: number,
   chapter: number,
   version: string,
   options: FetchChapterOptions = {},
 ): Promise<Verse[]> {
+  const file = VERSIONS.find((v) => v.id === version)?.file;
+  if (file) return bundledChapter(file, bookIndex, chapter);
+
   const cacheKey = `${version}:${bookIndex + 1}:${chapter}`;
   const cached = options.preserveOffline ? null : await getOfflineBibleChapter(cacheKey);
   const online = typeof navigator === "undefined" || navigator.onLine;
@@ -174,6 +221,12 @@ export async function downloadCompleteBibleOffline(
   onProgress: (progress: BibleDownloadProgress) => void,
   signal: AbortSignal,
 ): Promise<void> {
+  const file = VERSIONS.find((v) => v.id === version)?.file;
+  if (file) {
+    await loadBundledBible(file);
+    onProgress({ completed: TOTAL_BIBLE_CHAPTERS, total: TOTAL_BIBLE_CHAPTERS });
+    return;
+  }
   if (typeof navigator !== "undefined" && !navigator.onLine)
     throw new OfflineChapterUnavailableError();
 

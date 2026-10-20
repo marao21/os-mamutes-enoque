@@ -18,6 +18,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { InstallGate } from "../components/InstallGate";
 import { PrayerTimerProvider } from "../lib/prayer-timer";
 import { RadioProvider } from "../lib/radio";
+import { cacheBundledBibles } from "@/lib/offline-content";
 
 function NotFoundComponent() {
   return (
@@ -149,9 +150,16 @@ function RootComponent() {
       window.location.protocol !== "https:"
     )
       return;
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
-      // App routes remain usable online even if the browser blocks PWA registration.
-    });
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .then(() => {
+        const idle =
+          window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 3000));
+        idle(() => void cacheBundledBibles());
+      })
+      .catch(() => {
+        // App routes remain usable online even if the browser blocks PWA registration.
+      });
   }, []);
 
   useEffect(() => {

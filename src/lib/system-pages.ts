@@ -13,6 +13,7 @@ export const SYSTEM_TABS = [
   { slug: "missoes", path: "/missoes", label: "Missões" },
   { slug: "galeria", path: "/galeria", label: "Galeria" },
   { slug: "lojinha", path: "/lojinha", label: "Lojinha" },
+  { slug: "hinos", path: "/hinos", label: "Hinos" },
 ] as const;
 export type SystemSlug = (typeof SYSTEM_TABS)[number]["slug"];
 export const HOME_SECTIONS = [
@@ -29,6 +30,7 @@ export const HOME_SECTIONS = [
   { id: "oferta", label: "Oferta" },
   { id: "tempo", label: "Tempo com Deus" },
   { id: "radio", label: "Rádio Mamutes" },
+  { id: "hinos", label: "Hinos" },
   { id: "pages", label: "Páginas criadas" },
 ] as const;
 export type HomeSection = { id: (typeof HOME_SECTIONS)[number]["id"]; visible: boolean };

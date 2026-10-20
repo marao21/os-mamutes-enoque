@@ -2,7 +2,16 @@ const VERSION = "v2";
 const SHELL_CACHE = `os-mamutes-shell-${VERSION}`;
 const ASSET_CACHE = `os-mamutes-assets-${VERSION}`;
 const PAGE_CACHE = `os-mamutes-pages-${VERSION}`;
-const OWN_CACHES = [SHELL_CACHE, ASSET_CACHE, PAGE_CACHE];
+// Bible translations and hymnals shipped in public/. Bump when those files change.
+const CONTENT_CACHE = "os-mamutes-content-v1";
+const OWN_CACHES = [SHELL_CACHE, ASSET_CACHE, PAGE_CACHE, CONTENT_CACHE];
+// Ready right after install; the other translations are cached by the page in the background.
+const CONTENT_PRECACHE = [
+  "/bible/nvi.json",
+  "/hinos/harpa.json",
+  "/hinos/cantor.json",
+  "/hinos/coletanea.json",
+];
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -24,6 +33,19 @@ self.addEventListener("install", (event) => {
             if (response.ok) await shell.put(url, response);
           } catch {
             // A failed optional file must not prevent the rest of the app shell caching.
+          }
+        }),
+      );
+
+      const content = await caches.open(CONTENT_CACHE);
+      await Promise.all(
+        CONTENT_PRECACHE.map(async (url) => {
+          try {
+            if (await content.match(url)) return;
+            const response = await fetch(url, { cache: "reload" });
+            if (response.ok) await content.put(url, response);
+          } catch {
+            // Cached on first use instead.
           }
         }),
       );
@@ -111,6 +133,27 @@ self.addEventListener("fetch", (event) => {
               },
             )
           );
+        }
+      })(),
+    );
+    return;
+  }
+
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith("/bible/") || url.pathname.startsWith("/hinos/"))
+  ) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CONTENT_CACHE);
+        const cached = await cache.match(url.pathname);
+        if (cached) return cached;
+        try {
+          const response = await fetch(request);
+          if (response.ok) await cache.put(url.pathname, response.clone());
+          return response;
+        } catch {
+          return new Response("Conteúdo ainda não disponível offline.", { status: 503 });
         }
       })(),
     );

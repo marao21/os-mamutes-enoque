@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Shell";
 import {
   BOOKS,
+  DEFAULT_VERSION,
   downloadCompleteBibleOffline,
+  isBundledVersion,
   getPlan,
   VERSIONS,
   fetchChapter,
@@ -95,8 +97,8 @@ function Biblia() {
   const [chapter, setChapter] = useState(c ?? startChapter ?? savedReading?.chapter ?? 1);
   const [selectedVerse, setSelectedVerse] = useState(startVerse ?? 1);
   const [shouldScrollToVerse, setShouldScrollToVerse] = useState(Boolean(startVerse));
-  const [version, setVersion] = useState(savedReading?.version ?? "NAA");
-  const [loadedVersion, setLoadedVersion] = useState(savedReading?.version ?? "NAA");
+  const [version, setVersion] = useState(savedReading?.version ?? DEFAULT_VERSION);
+  const [loadedVersion, setLoadedVersion] = useState(savedReading?.version ?? DEFAULT_VERSION);
   const [verses, setVerses] = useState<Verse[]>([]);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [loadError, setLoadError] = useState("");
@@ -181,6 +183,12 @@ function Biblia() {
 
   const selectTranslation = async (nextVersion: string) => {
     if (checkingVersion.current || downloadController.current) return;
+    if (isBundledVersion(nextVersion)) {
+      // Bundled translations ship with the app, so there is nothing to download.
+      setVersion(nextVersion);
+      setDownloadDialog(null);
+      return;
+    }
     checkingVersion.current = true;
     try {
       const prepared = await listPreparedOfflineChapterKeys(nextVersion);

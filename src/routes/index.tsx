@@ -7,6 +7,7 @@ import {
   TrendingUp,
   Globe,
   Images,
+  Music,
   ShoppingBag,
   BookMarked,
   HandCoins,
@@ -126,7 +127,7 @@ function Home() {
                   <Link to="/biblia" className="home-tile transition-colors hover:border-primary">
                     <BookMarked className="home-tile-icon text-gold" />
                     <h3 className="font-display uppercase text-foreground">Bíblia</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">7 versões para ler e estudar</p>
+                    <p className="mt-1 text-sm text-muted-foreground">10 versões, também sem internet</p>
                     <span className="inline-flex items-center gap-1 text-sm text-primary">
                       Abrir Bíblia <ChevronRight className="h-4 w-4 shrink-0" />
                     </span>
@@ -211,13 +212,14 @@ function PecadoCard() {
 }
 
 type Simple = {
-  to: "/galeria" | "/lojinha" | "/oferta" | "/tempo-com-deus" | "/radio";
+  to: "/galeria" | "/lojinha" | "/oferta" | "/tempo-com-deus" | "/radio" | "/hinos";
   label: string;
   sub: string;
   cta: string;
   Icon: typeof Globe;
 };
 const SIMPLE: Record<string, Simple> = {
+  hinos: { to: "/hinos", label: "Hinos", sub: "Harpa, Cantor Cristão e Coletânea", cta: "Abrir hinário", Icon: Music },
   galeria: { to: "/galeria", label: "Galeria", sub: "Fotos e vídeos das expedições", cta: "Ver galeria", Icon: Images },
   lojinha: { to: "/lojinha", label: "Lojinha", sub: "Produtos da manada", cta: "Ver produtos", Icon: ShoppingBag },
   oferta: { to: "/oferta", label: "Oferta", sub: "Contribua com a manada", cta: "Abrir", Icon: HandCoins },
