@@ -194,7 +194,7 @@ function PecadoEditor() {
                 value={d.book ?? 44}
                 onChange={(e) => upd(i, { book: Number(e.target.value), chapter: 1, verse: 1 })}
               >
-                {BOOKS.map(([name], bi) => (
+                {BOOKS.map(({ pt: name }, bi) => (
                   <option key={bi} value={bi}>
                     {name}
                   </option>
@@ -206,7 +206,7 @@ function PecadoEditor() {
               <Input
                 type="number"
                 min={1}
-                max={BOOKS[d.book ?? 44]?.[2] ?? 150}
+                max={BOOKS[d.book ?? 44]?.ch ?? 150}
                 value={d.chapter}
                 onChange={(e) => upd(i, { chapter: Math.max(1, Number(e.target.value) || 1) })}
               />
