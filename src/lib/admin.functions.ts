@@ -19,8 +19,7 @@ const input = z.object({
   fullAccess: z.boolean(),
 });
 
-// Grants admin. Existing accounts are promoted without changing their password;
-// new emails get an account created with the given password. Only full admins may call it.
+// Grants admin to an existing account without changing its password. Only full admins may call it.
 export const createAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => input.parse(d))
@@ -41,28 +40,9 @@ export const createAdmin = createServerFn({ method: "POST" })
       .ilike("email", email)
       .maybeSingle();
 
-    let userId: string | null = prof?.id ?? null;
+    // Every account gets a profile via the on_auth_user_created trigger.
+    const userId: string | null = prof?.id ?? null;
     const existed = true;
-
-    // Not in profiles (ex.: Gmail sign-in or old account): search the auth accounts.
-    if (!userId) {
-      for (let page = 1; page <= 50 && !userId; page++) {
-        const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({
-          page,
-          perPage: 1000,
-        });
-        if (error) throw new Error(error.message);
-        const found = list.users.find((u) => (u.email ?? "").toLowerCase() === email);
-        if (found) {
-          userId = found.id;
-          // Repair the missing profile so the email shows up in the list next time.
-          await supabaseAdmin
-            .from("profiles")
-            .upsert({ id: found.id, email }, { onConflict: "id" });
-        }
-        if (list.users.length < 1000) break;
-      }
-    }
 
     // Never create accounts or set passwords: the person keeps their own login.
     if (!userId)

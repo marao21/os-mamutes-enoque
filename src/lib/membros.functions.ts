@@ -8,8 +8,8 @@ export type MembroRow = {
   criado_em: string | null;
 };
 
-// Lista todos os emails cadastrados no sistema: contas de autenticação,
-// perfis públicos e a tabela legada "membros". Somente administradores.
+// Lista todos os emails cadastrados no sistema: contas de autenticação
+// e perfis. Somente administradores.
 export const listMembros = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<MembroRow[]> => {
@@ -64,19 +64,6 @@ export const listMembros = createServerFn({ method: "GET" })
         nome: p.full_name?.trim() || p.email,
         email: p.email,
         criado_em: p.updated_at ?? null,
-      });
-    }
-
-    // 3) Tabela legada de membros.
-    const { data: membros } = process.env["SUPABASE_SERVICE_ROLE_KEY"]
-      ? await supabaseAdmin.from("membros").select("id,nome,email,criado_em")
-      : { data: [] as { id: number; nome: string; email: string; criado_em: string | null }[] };
-    for (const m of membros ?? []) {
-      add({
-        id: `membro-${m.id}`,
-        nome: m.nome?.trim() || m.email,
-        email: m.email,
-        criado_em: m.criado_em ?? null,
       });
     }
 
