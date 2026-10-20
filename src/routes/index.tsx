@@ -213,41 +213,16 @@ function PecadoCard() {
       /* ignore */
     }
   }, []);
-  const pct = days.length ? Math.round((done.length / days.length) * 100) : 0;
   return (
-    <section className="home-pecado-card col-span-2 rounded-2xl border border-gold bg-card p-4">
-      <Link to="/pecado" className="flex items-start gap-3">
-        <ShieldCheck className="home-tile-icon shrink-0 text-gold" />
-        <div className="min-w-0 flex-1">
-          <h3 className="font-display text-xl uppercase text-foreground">Pecado, Aqui Não!</h3>
-          <p className="text-sm text-muted-foreground">
-            21 dias em Romanos · {done.length} de {days.length} concluídos
-          </p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
-        <ChevronRight className="h-5 w-5 shrink-0 text-primary" />
-      </Link>
-      <ol className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        {days.map((d, i) => {
-          const ok = done.includes(i + 1);
-          return (
-            <li key={i}>
-              <Link
-                to="/biblia"
-                search={{ b: 44, c: d.chapter, v: d.verse }}
-                className={`flex min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 text-sm hover:border-primary ${ok ? "border-success" : "border-border"}`}
-              >
-                <span className="shrink-0 font-bold text-gold">Dia {i + 1}</span>
-                <span className="min-w-0 truncate text-foreground">
-                  {d.ref} · {d.tema}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+    <Link to="/pecado" className="home-tile transition-colors hover:border-primary">
+      <ShieldCheck className="home-tile-icon text-gold" />
+      <h3 className="font-display uppercase text-foreground">Pecado, Aqui Não!</h3>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {done.length} de {days.length} leituras
+      </p>
+      <span className="inline-flex items-center gap-1 text-sm text-primary">
+        Ver leituras <ChevronRight className="h-4 w-4 shrink-0" />
+      </span>
+    </Link>
   );
 }
