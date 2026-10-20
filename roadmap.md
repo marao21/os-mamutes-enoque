@@ -17,7 +17,7 @@
 
 # Galeria, Lojinha e Diário da Expedição
 
-- [ ] Add /galeria with titled albums (e.g. "Expediativa de 19/10") of image links and YouTube/direct video links; leader editor with mp3tourl.com helper button; Home card and menu item.
-- [ ] Add /lojinha with leader-managed products (photo link, name, price), WhatsApp button and direct Pix copy; Home card and menu item.
-- [ ] Rename Devocional to "Diário da Expedição" in defaults, menu, system pages and route head.
+- [x] Add /galeria with titled albums (e.g. "Expediativa de 19/10") of image links and YouTube/direct video links; leader editor with mp3tourl.com helper button; Home card and menu item.
+- [x] Add /lojinha with leader-managed products (photo link, name, price), WhatsApp button and direct Pix copy; Home card and menu item.
+- [x] Rename Devocional to "Diário da Expedição" in defaults, menu, system pages and route head.
 - [ ] Verify saving Galeria/Lojinha as a leader: blocked — external Supabase provides no authenticated test session.
