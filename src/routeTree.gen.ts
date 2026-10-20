@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BibliaRouteImport } from './routes/biblia'
 import { Route as DevocionalRouteImport } from './routes/devocional'
+import { Route as GaleriaRouteImport } from './routes/galeria'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LojinhaRouteImport } from './routes/lojinha'
 import { Route as ManualRouteImport } from './routes/manual'
 import { Route as MissoesRouteImport } from './routes/missoes'
 import { Route as OfertaRouteImport } from './routes/oferta'
@@ -44,9 +46,19 @@ const DevocionalRoute = DevocionalRouteImport.update({
   path: '/devocional',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GaleriaRoute = GaleriaRouteImport.update({
+  id: '/galeria',
+  path: '/galeria',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LojinhaRoute = LojinhaRouteImport.update({
+  id: '/lojinha',
+  path: '/lojinha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManualRoute = ManualRouteImport.update({
@@ -100,7 +112,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
+  '/galeria': typeof GaleriaRoute
   '/login': typeof LoginRoute
+  '/lojinha': typeof LojinhaRoute
   '/manual': typeof ManualRoute
   '/missoes': typeof MissoesRoute
   '/oferta': typeof OfertaRoute
@@ -116,7 +130,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
+  '/galeria': typeof GaleriaRoute
   '/login': typeof LoginRoute
+  '/lojinha': typeof LojinhaRoute
   '/manual': typeof ManualRoute
   '/missoes': typeof MissoesRoute
   '/oferta': typeof OfertaRoute
@@ -133,7 +149,9 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
+  '/galeria': typeof GaleriaRoute
   '/login': typeof LoginRoute
+  '/lojinha': typeof LojinhaRoute
   '/manual': typeof ManualRoute
   '/missoes': typeof MissoesRoute
   '/oferta': typeof OfertaRoute
@@ -151,7 +169,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/biblia'
     | '/devocional'
+    | '/galeria'
     | '/login'
+    | '/lojinha'
     | '/manual'
     | '/missoes'
     | '/oferta'
@@ -167,7 +187,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/biblia'
     | '/devocional'
+    | '/galeria'
     | '/login'
+    | '/lojinha'
     | '/manual'
     | '/missoes'
     | '/oferta'
@@ -183,7 +205,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/biblia'
     | '/devocional'
+    | '/galeria'
     | '/login'
+    | '/lojinha'
     | '/manual'
     | '/missoes'
     | '/oferta'
@@ -200,7 +224,9 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   BibliaRoute: typeof BibliaRoute
   DevocionalRoute: typeof DevocionalRoute
+  GaleriaRoute: typeof GaleriaRoute
   LoginRoute: typeof LoginRoute
+  LojinhaRoute: typeof LojinhaRoute
   ManualRoute: typeof ManualRoute
   MissoesRoute: typeof MissoesRoute
   OfertaRoute: typeof OfertaRoute
@@ -242,11 +268,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevocionalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/galeria': {
+      id: '/galeria'
+      path: '/galeria'
+      fullPath: '/galeria'
+      preLoaderRoute: typeof GaleriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lojinha': {
+      id: '/lojinha'
+      path: '/lojinha'
+      fullPath: '/lojinha'
+      preLoaderRoute: typeof LojinhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manual': {
@@ -320,7 +360,9 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   BibliaRoute: BibliaRoute,
   DevocionalRoute: DevocionalRoute,
+  GaleriaRoute: GaleriaRoute,
   LoginRoute: LoginRoute,
+  LojinhaRoute: LojinhaRoute,
   ManualRoute: ManualRoute,
   MissoesRoute: MissoesRoute,
   OfertaRoute: OfertaRoute,

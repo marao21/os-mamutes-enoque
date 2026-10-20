@@ -9,13 +9,13 @@ import { useDevotionalOverride } from "@/lib/content";
 export const Route = createFileRoute("/devocional")({
   head: () => ({
     meta: [
-      { title: "Devocional Diário — Os Mamutes" },
+      { title: "Diário da Expedição — Os Mamutes" },
       {
         name: "description",
         content:
           "Palavra diária sobre liderança, família e integridade para o homem cristão — um devocional diferente para cada dia do ano.",
       },
-      { property: "og:title", content: "Devocional Diário — Os Mamutes" },
+      { property: "og:title", content: "Diário da Expedição — Os Mamutes" },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary" },
       {

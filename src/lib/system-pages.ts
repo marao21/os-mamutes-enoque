@@ -8,15 +8,17 @@ export const SYSTEM_TABS = [
   { slug: "biblia", path: "/biblia", label: "Bíblia" },
   { slug: "oferta", path: "/oferta", label: "Oferta" },
   { slug: "pecado", path: "/pecado", label: "Pecado" },
-  { slug: "devocional", path: "/devocional", label: "Devocional" },
+  { slug: "devocional", path: "/devocional", label: "Diário da Expedição" },
   { slug: "tempo-com-deus", path: "/tempo-com-deus", label: "Tempo com Deus" },
   { slug: "missoes", path: "/missoes", label: "Missões" },
+  { slug: "galeria", path: "/galeria", label: "Galeria" },
+  { slug: "lojinha", path: "/lojinha", label: "Lojinha" },
 ] as const;
 export type SystemSlug = (typeof SYSTEM_TABS)[number]["slug"];
 export const HOME_SECTIONS = [
   { id: "reading", label: "Leitura do dia" },
   { id: "progress", label: "Progresso e ofensiva" },
-  { id: "devotional", label: "Devocional do dia" },
+  { id: "devotional", label: "Diário da Expedição" },
   { id: "feed", label: "Vídeos da Home" },
 ] as const;
 export type HomeSection = { id: (typeof HOME_SECTIONS)[number]["id"]; visible: boolean };
