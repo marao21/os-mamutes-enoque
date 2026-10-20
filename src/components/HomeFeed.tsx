@@ -192,20 +192,24 @@ export function HomeFeed({ tiles = false }: { tiles?: boolean }) {
   );
 }
 
-function AvisoLink({ url, variant = "inline" }: { url: string; variant?: "inline" | "popup" }) {
+function AvisoTarget({
+  url,
+  className,
+  children,
+}: {
+  url: string;
+  className?: string;
+  children: ReactNode;
+}) {
   const clean = url.trim();
-  if (!clean) return null;
+  if (!clean) return <>{children}</>;
   const [target = "", query = ""] = clean.split("?");
   const params = new URLSearchParams(query);
-  const cls =
-    variant === "popup"
-      ? "mt-4 inline-flex items-center justify-center gap-1 rounded-full bg-gold px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-elevated transition-transform hover:scale-105"
-      : "mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-primary";
   const tab = SYSTEM_TABS.find((t) => t.path === target);
   if (tab) {
     return (
-      <Link to={tab.path} className={cls}>
-        Abrir <ChevronRight className="h-4 w-4" />
+      <Link to={tab.path} className={className}>
+        {children}
       </Link>
     );
   }
@@ -218,8 +222,8 @@ function AvisoLink({ url, variant = "inline" }: { url: string; variant?: "inline
       /* keep raw slug */
     }
     return (
-      <Link to="/p/$slug" params={{ slug }} className={cls}>
-        Abrir <ChevronRight className="h-4 w-4" />
+      <Link to="/p/$slug" params={{ slug }} className={className}>
+        {children}
       </Link>
     );
   }
@@ -228,25 +232,37 @@ function AvisoLink({ url, variant = "inline" }: { url: string; variant?: "inline
     const c = Number(params.get("c") ?? 1);
     if (Number.isInteger(b) && b >= 0 && b < BOOKS.length && c >= 1 && c <= BOOKS[b]!.ch) {
       return (
-        <Link to="/biblia" search={{ b, c }} className={cls}>
-          Abrir {BOOKS[b]!.pt} {c} <ChevronRight className="h-4 w-4" />
+        <Link to="/biblia" search={{ b, c }} className={className}>
+          {children}
         </Link>
       );
     }
     return (
-      <Link to="/biblia" className={cls}>
-        Abrir <ChevronRight className="h-4 w-4" />
+      <Link to="/biblia" className={className}>
+        {children}
       </Link>
     );
   }
   if (/^https?:\/\//i.test(clean)) {
     return (
-      <a href={clean} target="_blank" rel="noopener noreferrer" className={cls}>
-        Abrir <ChevronRight className="h-4 w-4" />
+      <a href={clean} target="_blank" rel="noopener noreferrer" className={className}>
+        {children}
       </a>
     );
   }
-  return null;
+  return <>{children}</>;
+}
+
+function AvisoLink({ url, variant = "inline" }: { url: string; variant?: "inline" | "popup" }) {
+  const cls =
+    variant === "popup"
+      ? "mt-4 inline-flex items-center justify-center gap-1 rounded-full bg-gold px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-elevated transition-transform hover:scale-105"
+      : "mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-primary";
+  return (
+    <AvisoTarget url={url} className={cls}>
+      Abrir <ChevronRight className="h-4 w-4" />
+    </AvisoTarget>
+  );
 }
 
 function VideoWithToggle({
