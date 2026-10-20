@@ -82,7 +82,10 @@ function Home() {
 
                 {section.id === "progress" && (
                   <>
-                    <div className="home-tile">
+                    <Link
+                      to="/plano"
+                      className="home-tile block transition-colors hover:border-primary"
+                    >
                       <TrendingUp className="home-tile-icon text-primary" />
                       <p className="text-xs text-muted-foreground">{tx("home_progress")}</p>
                       <p className="font-display text-3xl text-foreground">{pct}%</p>
@@ -95,15 +98,18 @@ function Home() {
                       <p className="mt-2 text-xs text-muted-foreground">
                         {done.size} de {len} dias
                       </p>
-                    </div>
-                    <div className="home-tile">
+                    </Link>
+                    <Link
+                      to="/plano"
+                      className="home-tile block transition-colors hover:border-primary"
+                    >
                       <Flame className="home-tile-icon text-gold" />
                       <p className="text-xs text-muted-foreground">{tx("home_streak")}</p>
                       <p className="flex items-center gap-1 font-display text-3xl text-foreground">
                         {me?.streak ?? 0}
                       </p>
                       <p className="mt-2 text-xs text-muted-foreground">{tx("home_streak_sub")}</p>
-                    </div>
+                    </Link>
                   </>
                 )}
 
