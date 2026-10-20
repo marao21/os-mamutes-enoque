@@ -237,6 +237,7 @@ function AvisosTab() {
   const [chapter, setChapter] = useState(1);
   const [pages, setPages] = useState<CustomPage[]>([]);
   const [audio, setAudio] = useState<string | null>(null);
+  const [image, setImage] = useState("");
   const load = useCallback(
     () =>
       db
@@ -332,6 +333,17 @@ function AvisosTab() {
           {linkLabel && (
             <p className="text-xs text-muted-foreground">O aviso vai abrir: {linkLabel}</p>
           )}
+          <Label className="text-sm">Imagem do aviso (link, opcional)</Label>
+          <p className="text-xs text-muted-foreground">
+            Cole o endereço de uma imagem (foto ou cartaz). Ela aparece no popup e, se o aviso tiver
+            link, tocar na imagem abre o mesmo destino.
+          </p>
+          <Input
+            placeholder="https://... (endereço da imagem)"
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
+            inputMode="url"
+          />
           <Label className="text-sm">Áudio do aviso (opcional, até 2 MB)</Label>
           <p className="text-xs text-muted-foreground">
             Sem áudio aqui, o aviso toca o som padrão do líder. Envie um arquivo só se quiser trocar
@@ -369,6 +381,7 @@ function AvisosTab() {
                   title: title.trim(),
                   body: body.trim() || null,
                   link_url: linkUrl || null,
+                  image_url: image.trim() || null,
                 })
                 .select("id")
                 .single();
@@ -385,6 +398,7 @@ function AvisosTab() {
               setBookIdx(0);
               setChapter(1);
               setAudio(null);
+              setImage("");
               toast.success("Aviso publicado");
               void load();
             }}
@@ -399,7 +413,13 @@ function AvisosTab() {
           <Row
             key={a.id}
             title={a.title}
-            sub={[a.body, a.link_url ? `Link: ${a.link_url}` : ""].filter(Boolean).join(" · ")}
+            sub={[
+              a.body,
+              a.link_url ? `Link: ${a.link_url}` : "",
+              a.image_url ? "Imagem" : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             published={a.published}
             onToggle={async (p) => {
               fail((await db.from("announcements").update({ published: p }).eq("id", a.id)).error);

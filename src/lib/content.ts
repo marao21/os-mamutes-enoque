@@ -34,6 +34,7 @@ export type Announcement = {
   title: string;
   body: string | null;
   link_url?: string | null;
+  image_url?: string | null;
   published: boolean;
   created_at: string;
 };
