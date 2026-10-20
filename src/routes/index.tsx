@@ -44,13 +44,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { done, profiles } = useStore();
+  const { done } = useStore();
   const [len] = usePlanLength();
   const tx = useTexts();
   const PLAN = getPlan(len, usePlanRaw());
   const today = PLAN[Math.min(CURRENT_DAY, len) - 1];
   const pct = Math.round((done.size / len) * 100);
-  const me = profiles.find((p) => p.id === "me");
+  const pages = useCustomPages();
   const dev = DEVOTIONALS[0];
   const { data } = useSystemPage("home");
   const content = data ?? defaultSystemPage("home");
