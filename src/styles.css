@@ -325,12 +325,12 @@
   border-color: color-mix(in oklab, var(--gold) 40%, var(--border));
 }
 .home-tile-image {
-  width: 100%;
+  width: 56%;
   aspect-ratio: 1;
   object-fit: contain;
   background-color: oklch(0.93 0.035 95);
   border-radius: 6px;
-  margin-bottom: 8px;
+  margin: 0 auto 6px;
 }
 .home-tile > p:first-child {
   min-height: 20px;
