@@ -19,6 +19,7 @@ export type Database = {
           body: string | null
           created_at: string
           id: string
+          image_url: string | null
           link_url: string | null
           published: boolean
           title: string
@@ -28,6 +29,7 @@ export type Database = {
           body?: string | null
           created_at?: string
           id?: string
+          image_url?: string | null
           link_url?: string | null
           published?: boolean
           title: string
@@ -37,6 +39,7 @@ export type Database = {
           body?: string | null
           created_at?: string
           id?: string
+          image_url?: string | null
           link_url?: string | null
           published?: boolean
           title?: string
