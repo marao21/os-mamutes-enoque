@@ -63,7 +63,7 @@ function Pecado() {
         </p>
       </section>
       <ul className="space-y-2">
-        {DAYS.map(({ ref, chapter: ch, tema, verse: v }, i) => {
+        {DAYS.map(({ ref, chapter: ch, tema, verse: v, book }, i) => {
           const d = i + 1,
             ok = done.includes(d);
           return (
@@ -84,7 +84,7 @@ function Pecado() {
               </button>
               <Link
                 to="/biblia"
-                search={{ b: ROMANOS, c: ch, v }}
+                search={{ b: book ?? ROMANOS, c: ch, v }}
                 className="flex min-w-0 flex-1 items-center gap-2"
               >
                 <span className="min-w-0 flex-1">

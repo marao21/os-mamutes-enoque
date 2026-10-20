@@ -3,7 +3,8 @@ import { db } from "@/lib/content";
 import { PLAN_180_RAW } from "@/lib/plan-data";
 
 export type PlanRaw = { label: string; s: [number, number, number][] }[];
-export type PecadoDay = { ref: string; chapter: number; tema: string; verse: number };
+/** book = index in BOOKS (default Romanos, 44). */
+export type PecadoDay = { ref: string; chapter: number; tema: string; verse: number; book?: number };
 
 /** Editable fixed texts per tab: key, label, default value. */
 export const TEXT_FIELDS: { tab: string; fields: { key: string; label: string; def: string }[] }[] =
