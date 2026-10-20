@@ -72,6 +72,7 @@ export const Route = createFileRoute("/admin")({
 type Gate = "loading" | "signed_out" | "not_admin" | "admin";
 
 function AdminRoute() {
+  const search = Route.useSearch();
   const [gate, setGate] = useState<Gate>("loading");
   const [noAdmins, setNoAdmins] = useState(false);
 
