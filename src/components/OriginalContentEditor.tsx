@@ -39,7 +39,7 @@ const SECTIONS = [
 
 type SectionId = (typeof SECTIONS)[number]["id"];
 
-export function OriginalContentEditor({ initial }: { initial?: string }) {
+export function OriginalContentEditor({ initial }: { initial?: string | undefined }) {
   const valid = SECTIONS.find((s) => s.id === initial)?.id;
   const [sec, setSec] = useState<SectionId>(valid ?? "textos");
   const ref = useRef<HTMLDivElement>(null);

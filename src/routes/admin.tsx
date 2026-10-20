@@ -48,9 +48,9 @@ const ADMIN_TABS = ["sistema", "avisos", "videos", "pix", "devocional", "paginas
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>): { tab?: string; sec?: string } => ({
-    tab: typeof s.tab === "string" && ADMIN_TABS.includes(s.tab) ? s.tab : undefined,
-    sec: typeof s.sec === "string" ? s.sec : undefined,
+  validateSearch: (s: Record<string, unknown>): { tab?: string | undefined; sec?: string | undefined } => ({
+    tab: typeof s["tab"] === "string" && ADMIN_TABS.includes(s["tab"]) ? s["tab"] : undefined,
+    sec: typeof s["sec"] === "string" ? s["sec"] : undefined,
   }),
   head: () => ({
     meta: [
