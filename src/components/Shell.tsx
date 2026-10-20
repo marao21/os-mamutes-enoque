@@ -198,23 +198,23 @@ const TABS = [
   { to: "/devocional", label: "Diário da Expedição", icon: BookOpen },
 ] as const;
 
-/** Leader-panel destination for each public tab (admin tab + editor section). */
-export function adminTarget(pathname: string): { tab: string; sec?: string } {
+/** Leader-panel section that edits each public tab. */
+export function adminTarget(pathname: string): { tab: string } {
   if (pathname.startsWith("/p/")) return { tab: "paginas" };
-  const map: Record<string, { tab: string; sec?: string }> = {
-    "/manual": { tab: "sistema", sec: "manual" },
-    "/lojinha": { tab: "sistema", sec: "lojinha" },
-    "/galeria": { tab: "sistema", sec: "galeria" },
-    "/missoes": { tab: "sistema", sec: "missoes" },
-    "/tempo-com-deus": { tab: "sistema", sec: "tempo" },
-    "/radio": { tab: "sistema", sec: "radio" },
-    "/pecado": { tab: "sistema", sec: "pecado" },
-    "/plano": { tab: "sistema", sec: "plano" },
-    "/biblia": { tab: "sistema", sec: "textos" },
-    "/oferta": { tab: "pix" },
-    "/devocional": { tab: "devocional" },
+  const map: Record<string, string> = {
+    "/manual": "manual",
+    "/lojinha": "lojinha",
+    "/galeria": "galeria",
+    "/missoes": "missoes",
+    "/tempo-com-deus": "tempo",
+    "/radio": "radio",
+    "/pecado": "pecado",
+    "/plano": "plano",
+    "/biblia": "textos",
+    "/oferta": "pix",
+    "/devocional": "devocional",
   };
-  return map[pathname] ?? { tab: "sistema" };
+  return { tab: map[pathname] ?? "abas" };
 }
 
 function useIsAdmin() {

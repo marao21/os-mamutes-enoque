@@ -1,8 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { ManualEditor } from "@/components/ManualEditor";
-import { MissionsEditor } from "@/components/MissionsEditor";
-import { GalleryEditor } from "@/components/GalleryEditor";
-import { ShopEditor } from "@/components/ShopEditor";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -25,53 +21,6 @@ import {
   type PlanRaw,
 } from "@/lib/overrides";
 
-const SECTIONS = [
-  { id: "textos", label: "Textos das abas" },
-  { id: "pecado", label: "Pecado (dias)" },
-  { id: "plano", label: "Plano de leitura" },
-  { id: "radio", label: "Rádios" },
-  { id: "tempo", label: "Tempo com Deus" },
-  { id: "manual", label: "Manual" },
-  { id: "missoes", label: "Missões" },
-  { id: "galeria", label: "Galeria" },
-  { id: "lojinha", label: "Lojinha" },
-] as const;
-
-type SectionId = (typeof SECTIONS)[number]["id"];
-
-export function OriginalContentEditor({ initial }: { initial?: string | undefined }) {
-  const valid = SECTIONS.find((s) => s.id === initial)?.id;
-  const [sec, setSec] = useState<SectionId>(valid ?? "textos");
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (valid) ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [valid]);
-  return (
-    <div ref={ref} className="scroll-mt-20 space-y-4">
-      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 rounded-xl border border-border bg-secondary p-1">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => setSec(s.id)}
-            className={`rounded-lg px-2 py-2 text-xs font-bold ${sec === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-      {sec === "textos" && <TextsEditor />}
-      {sec === "pecado" && <PecadoEditor />}
-      {sec === "plano" && <PlanEditor />}
-      {sec === "radio" && <RadioEditor />}
-      {sec === "tempo" && <TempoEditor />}
-      {sec === "manual" && <ManualEditor />}
-      {sec === "missoes" && <MissionsEditor />}
-      {sec === "galeria" && <GalleryEditor />}
-      {sec === "lojinha" && <ShopEditor />}
-    </div>
-  );
-}
-
 function useResetter(key: string) {
   const qc = useQueryClient();
   return async () => {
@@ -86,7 +35,7 @@ function useResetter(key: string) {
   };
 }
 
-function TextsEditor() {
+export function TextsEditor() {
   const { data } = useOverride<Record<string, string>>("texts");
   const save = useSaveOverride();
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -137,7 +86,7 @@ function TextsEditor() {
   );
 }
 
-function PecadoEditor() {
+export function PecadoEditor() {
   const current = usePecadoDays();
   const save = useSaveOverride();
   const reset = useResetter("pecado_days");
@@ -250,7 +199,7 @@ function PecadoEditor() {
   );
 }
 
-function PlanEditor() {
+export function PlanEditor() {
   const current = usePlanRaw();
   const save = useSaveOverride();
   const reset = useResetter("plan180");
@@ -374,7 +323,7 @@ function PlanEditor() {
   );
 }
 
-function RadioEditor() {
+export function RadioEditor() {
   const current = useStations();
   const save = useSaveOverride();
   const reset = useResetter("radios");
@@ -445,7 +394,7 @@ function RadioEditor() {
   );
 }
 
-function TempoEditor() {
+export function TempoEditor() {
   const { data } = useOverride<TempoConfig>("tempo");
   const save = useSaveOverride();
   const reset = useResetter("tempo");

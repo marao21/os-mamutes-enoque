@@ -1,50 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  Megaphone,
-  PlayCircle,
-  HandCoins,
-  BookOpen,
-  Users,
-  LogOut,
-  FileText,
-  Mail,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Page } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { db } from "@/lib/content";
-import { SystemPagesEditor } from "@/components/SystemPagesEditor";
-import { OriginalContentEditor } from "@/components/OriginalContentEditor";
 import { Box } from "@/components/admin/shared";
-import { AvisosTab } from "@/components/admin/AvisosTab";
-import { VideosTab } from "@/components/admin/VideosTab";
-import { PaginasTab } from "@/components/admin/PaginasTab";
-import { PixTab } from "@/components/admin/PixTab";
-import { DevocionalTab } from "@/components/admin/DevocionalTab";
-import { MembrosTab } from "@/components/admin/MembrosTab";
-import { AdminsTab } from "@/components/admin/AdminsTab";
-
-const ADMIN_TABS = [
-  "sistema",
-  "avisos",
-  "videos",
-  "pix",
-  "devocional",
-  "paginas",
-  "admins",
-  "membros",
-];
+import { ADMIN_GROUPS, resolveAdminSection } from "@/components/admin/sections";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
   validateSearch: (
     s: Record<string, unknown>,
-  ): { tab?: string | undefined; sec?: string | undefined } => ({
-    tab: typeof s["tab"] === "string" && ADMIN_TABS.includes(s["tab"]) ? s["tab"] : undefined,
-    sec: typeof s["sec"] === "string" ? s["sec"] : undefined,
-  }),
+  ): { tab?: string | undefined; sec?: string | undefined } => {
+    const section = resolveAdminSection(s["tab"], s["sec"]);
+    return section ? { tab: section.id } : {};
+  },
   head: () => ({
     meta: [
       { title: "Painel Admin — Os Mamutes" },
@@ -134,79 +105,85 @@ function AdminRoute() {
       </Page>
     );
 
+  const section = resolveAdminSection(search.tab, search.sec);
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setGate("signed_out");
+  };
+
+  if (section)
+    return (
+      <Page title={section.label}>
+        <Link
+          to="/admin"
+          search={{}}
+          className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary"
+        >
+          <ChevronLeft className="h-4 w-4" /> Painel do Líder
+        </Link>
+        <header className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <section.Icon className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl uppercase leading-tight text-foreground">
+              {section.label}
+            </h1>
+            <p className="text-sm text-muted-foreground">{section.description}</p>
+          </div>
+        </header>
+        {section.render()}
+      </Page>
+    );
+
   return (
     <Page title="Admin">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="font-display text-2xl uppercase text-foreground">Painel do Líder</h1>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={async () => {
-            await supabase.auth.signOut();
-            setGate("signed_out");
-          }}
-        >
+      <header className="mb-6 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-gold">
+            Área dos líderes
+          </p>
+          <h1 className="font-display text-3xl uppercase leading-tight text-foreground">
+            Painel do Líder
+          </h1>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void signOut()}>
           <LogOut className="h-4 w-4" /> Sair
         </Button>
-      </div>
-      <Tabs defaultValue={search.tab ?? "sistema"}>
-        <TabsList className="grid h-auto w-full grid-cols-4 gap-1 sm:grid-cols-8">
-          <TabsTrigger value="sistema" aria-label="Editar abas" title="Editar abas">
-            <FileText className="h-4 w-4" />
-          </TabsTrigger>
-          <TabsTrigger value="avisos" aria-label="Avisos">
-            <Megaphone className="h-4 w-4" />
-          </TabsTrigger>
-          <TabsTrigger value="videos" aria-label="Vídeos">
-            <PlayCircle className="h-4 w-4" />
-          </TabsTrigger>
-          <TabsTrigger value="pix" aria-label="Oferta">
-            <HandCoins className="h-4 w-4" />
-          </TabsTrigger>
-          <TabsTrigger value="devocional" aria-label="Diário da Expedição">
-            <BookOpen className="h-4 w-4" />
-          </TabsTrigger>
-          <TabsTrigger value="paginas" aria-label="Páginas">
-            <FileText className="h-4 w-4" />
-          </TabsTrigger>
-          <TabsTrigger value="admins" aria-label="Administradores">
-            <Users className="h-4 w-4" />
-          </TabsTrigger>
-          <TabsTrigger value="membros" aria-label="Membros">
-            <Mail className="h-4 w-4" />
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="sistema">
-          <SystemPagesEditor />
-          <div className="mt-8 border-t border-border pt-6">
-            <h2 className="mb-3 font-display text-xl uppercase text-foreground">
-              Conteúdo original das abas
+      </header>
+      <div className="space-y-7">
+        {ADMIN_GROUPS.map((group) => (
+          <section key={group.title} aria-labelledby={`admin-group-${group.title}`}>
+            <h2
+              id={`admin-group-${group.title}`}
+              className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+            >
+              {group.title}
             </h2>
-            <OriginalContentEditor initial={search.sec} />
-          </div>
-        </TabsContent>
-        <TabsContent value="avisos">
-          <AvisosTab />
-        </TabsContent>
-        <TabsContent value="videos">
-          <VideosTab />
-        </TabsContent>
-        <TabsContent value="pix">
-          <PixTab />
-        </TabsContent>
-        <TabsContent value="devocional">
-          <DevocionalTab />
-        </TabsContent>
-        <TabsContent value="paginas">
-          <PaginasTab />
-        </TabsContent>
-        <TabsContent value="admins">
-          <AdminsTab />
-        </TabsContent>
-        <TabsContent value="membros">
-          <MembrosTab />
-        </TabsContent>
-      </Tabs>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {group.sections.map(({ id, label, description, Icon }) => (
+                <Link
+                  key={id}
+                  to="/admin"
+                  search={{ tab: id }}
+                  className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-primary"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-foreground">{label}</span>
+                    <span className="block text-xs leading-snug text-muted-foreground">
+                      {description}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </Page>
   );
 }
