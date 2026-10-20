@@ -114,19 +114,16 @@ function Home() {
                 )}
 
                 {section.id === "devotional" && dev && (
-                  <section className="home-tile transition-colors hover:border-primary">
+                  <Link to="/devocional" className="home-tile block transition-colors hover:border-primary">
                     <BookOpen className="home-tile-icon text-gold" />
                     <p className="flex items-center gap-2 text-xs font-semibold uppercase text-gold">
                       {tx("home_dev_title")}
                     </p>
                     <h3 className="mt-2 text-lg font-semibold text-foreground">{dev.title}</h3>
-                    <Link
-                      to="/devocional"
-                      className="mt-3 inline-flex items-center text-sm text-primary"
-                    >
+                    <span className="mt-3 inline-flex items-center text-sm text-primary">
                       {tx("home_dev_link")} <ChevronRight className="h-4 w-4" />
-                    </Link>
-                  </section>
+                    </span>
+                  </Link>
                 )}
                 {section.id === "feed" && <HomeFeed tiles />}
                 {section.id === "feed" && (
