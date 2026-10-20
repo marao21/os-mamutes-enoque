@@ -325,7 +325,7 @@
   border-color: color-mix(in oklab, var(--gold) 40%, var(--border));
 }
 .home-tile-image {
-  width: 46%;
+  width: 36%;
   aspect-ratio: 1;
   object-fit: contain;
   background-color: oklch(0.93 0.035 95);
