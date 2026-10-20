@@ -23,7 +23,6 @@ export function MissionsEditor() {
     content.monthly,
     content.yearly,
     content.invitation,
-    content.cardImage,
   ]);
   return (
     <div className="space-y-4">
@@ -68,22 +67,6 @@ export function MissionsEditor() {
           value={draft.invitation}
           onChange={(e) => setDraft({ ...draft, invitation: e.target.value })}
         />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="missions-card-image">Imagem do card da Home (link)</Label>
-        <Input
-          id="missions-card-image"
-          value={draft.cardImage}
-          onChange={(e) => setDraft({ ...draft, cardImage: e.target.value })}
-          placeholder="https://…"
-        />
-        {draft.cardImage.trim() && (
-          <img
-            src={draft.cardImage}
-            alt="Prévia da imagem do card"
-            className="h-24 w-24 rounded-md object-contain"
-          />
-        )}
       </div>
       <div className="space-y-2">
         <Label htmlFor="missions-pix">Pix copia e cola de Missões</Label>
