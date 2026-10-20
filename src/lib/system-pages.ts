@@ -17,9 +17,19 @@ export const SYSTEM_TABS = [
 export type SystemSlug = (typeof SYSTEM_TABS)[number]["slug"];
 export const HOME_SECTIONS = [
   { id: "reading", label: "Leitura do dia" },
-  { id: "progress", label: "Progresso e ofensiva" },
+  { id: "biblia", label: "Bíblia" },
+  { id: "progress", label: "Desafio Bíblico (progresso)" },
   { id: "devotional", label: "Diário da Expedição" },
   { id: "feed", label: "Vídeos da Home" },
+  { id: "manual", label: "Manual do Mamute" },
+  { id: "missoes", label: "Missões" },
+  { id: "galeria", label: "Galeria" },
+  { id: "lojinha", label: "Lojinha" },
+  { id: "pecado", label: "Pecado, Aqui Não!" },
+  { id: "oferta", label: "Oferta" },
+  { id: "tempo", label: "Tempo com Deus" },
+  { id: "radio", label: "Rádio Mamutes" },
+  { id: "pages", label: "Páginas criadas" },
 ] as const;
 export type HomeSection = { id: (typeof HOME_SECTIONS)[number]["id"]; visible: boolean };
 export type SystemPage = {
@@ -55,7 +65,14 @@ export function normalizeHomeSections(sections: HomeSection[] | null | undefined
       result.push({ id: section.id, visible: section.visible !== false });
     }
   }
-  for (const { id } of HOME_SECTIONS) if (!seen.has(id)) result.push({ id, visible: true });
+  // New cards are inserted after their default predecessor so a saved order keeps working.
+  HOME_SECTIONS.forEach(({ id }, i) => {
+    if (seen.has(id)) return;
+    const prev = i > 0 ? HOME_SECTIONS[i - 1]!.id : null;
+    const at = prev ? result.findIndex((s) => s.id === prev) + 1 : 0;
+    result.splice(at, 0, { id, visible: true });
+    seen.add(id);
+  });
   return result;
 }
 export function systemPageSlug(pathname: string): SystemSlug | undefined {

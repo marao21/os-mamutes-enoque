@@ -8,6 +8,7 @@ import {
   Globe,
   Images,
   ShoppingBag,
+  BookMarked,
   HandCoins,
   ShieldCheck,
   Timer,
@@ -121,7 +122,17 @@ function Home() {
                   </Link>
                 )}
                 {section.id === "feed" && <HomeFeed tiles />}
-                {section.id === "feed" && (
+                {section.id === "biblia" && (
+                  <Link to="/biblia" className="home-tile transition-colors hover:border-primary">
+                    <BookMarked className="home-tile-icon text-gold" />
+                    <h3 className="font-display uppercase text-foreground">Bíblia</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">7 versões para ler e estudar</p>
+                    <span className="inline-flex items-center gap-1 text-sm text-primary">
+                      Abrir Bíblia <ChevronRight className="h-4 w-4 shrink-0" />
+                    </span>
+                  </Link>
+                )}
+                {section.id === "manual" && (
                   <Link to="/manual" className="home-tile transition-colors hover:border-primary">
                     <BookOpen className="home-tile-icon text-gold" />
                     <p className="text-xs font-semibold uppercase text-gold">Manual do Mamute</p>
@@ -133,70 +144,42 @@ function Home() {
                     </span>
                   </Link>
                 )}
+                {section.id === "missoes" && (
+                  <Link
+                    to="/missoes"
+                    className="home-tile home-missions-tile transition-colors hover:border-primary"
+                  >
+                    <Globe className="home-tile-icon text-gold" />
+                    <h3 className="font-display uppercase text-foreground">{missions.title}</h3>
+                    <p className="mt-1 text-sm font-semibold text-gold">
+                      {missions.monthly}
+                      <br />
+                      <span className="font-normal text-muted-foreground">ou {missions.yearly}</span>
+                    </p>
+                    <span className="inline-flex items-center gap-1 text-sm text-primary">
+                      {missions.invitation} <ChevronRight className="h-4 w-4 shrink-0" />
+                    </span>
+                  </Link>
+                )}
+                {section.id === "pecado" && <PecadoCard />}
+                {section.id in SIMPLE && <SimpleTile {...SIMPLE[section.id]!} />}
+                {section.id === "pages" &&
+                  pages.map((p) => (
+                    <Link
+                      key={p.id}
+                      to="/p/$slug"
+                      params={{ slug: p.slug }}
+                      className="home-tile transition-colors hover:border-primary"
+                    >
+                      <FileText className="home-tile-icon text-gold" />
+                      <h3 className="font-display uppercase text-foreground break-words">{p.title}</h3>
+                      <span className="mt-auto inline-flex items-center gap-1 text-sm text-primary">
+                        Abrir <ChevronRight className="h-4 w-4 shrink-0" />
+                      </span>
+                    </Link>
+                  ))}
               </Fragment>
             ))}
-          <Link
-            to="/missoes"
-            className="home-tile home-missions-tile transition-colors hover:border-primary"
-          >
-            <Globe className="home-tile-icon text-gold" />
-            <h3 className="font-display uppercase text-foreground">{missions.title}</h3>
-            <p className="mt-1 text-sm font-semibold text-gold">
-              {missions.monthly}
-              <br />
-              <span className="font-normal text-muted-foreground">ou {missions.yearly}</span>
-            </p>
-            <span className="inline-flex items-center gap-1 text-sm text-primary">
-              {missions.invitation} <ChevronRight className="h-4 w-4 shrink-0" />
-            </span>
-          </Link>
-          <Link to="/galeria" className="home-tile transition-colors hover:border-primary">
-            <Images className="home-tile-icon text-gold" />
-            <h3 className="font-display uppercase text-foreground">Galeria</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Fotos e vídeos das expedições</p>
-            <span className="inline-flex items-center gap-1 text-sm text-primary">
-              Ver galeria <ChevronRight className="h-4 w-4 shrink-0" />
-            </span>
-          </Link>
-          <Link to="/lojinha" className="home-tile transition-colors hover:border-primary">
-            <ShoppingBag className="home-tile-icon text-gold" />
-            <h3 className="font-display uppercase text-foreground">Lojinha</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Produtos da manada</p>
-            <span className="inline-flex items-center gap-1 text-sm text-primary">
-              Ver produtos <ChevronRight className="h-4 w-4 shrink-0" />
-            </span>
-          </Link>
-          <PecadoCard />
-          {(
-            [
-              { to: "/oferta", label: "Oferta", sub: "Contribua com a manada", cta: "Abrir", Icon: HandCoins },
-              { to: "/tempo-com-deus", label: "Tempo com Deus", sub: "Timer de oração", cta: "Começar", Icon: Timer },
-              { to: "/radio", label: "Rádio Mamutes", sub: "Ouça agora", cta: "Ouvir", Icon: Radio },
-            ] as const
-          ).map(({ to, label, sub, cta, Icon }) => (
-            <Link key={to} to={to} className="home-tile transition-colors hover:border-primary">
-              <Icon className="home-tile-icon text-gold" />
-              <h3 className="font-display uppercase text-foreground">{label}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
-              <span className="inline-flex items-center gap-1 text-sm text-primary">
-                {cta} <ChevronRight className="h-4 w-4 shrink-0" />
-              </span>
-            </Link>
-          ))}
-          {pages.map((p) => (
-            <Link
-              key={p.id}
-              to="/p/$slug"
-              params={{ slug: p.slug }}
-              className="home-tile transition-colors hover:border-primary"
-            >
-              <FileText className="home-tile-icon text-gold" />
-              <h3 className="font-display uppercase text-foreground break-words">{p.title}</h3>
-              <span className="mt-auto inline-flex items-center gap-1 text-sm text-primary">
-                Abrir <ChevronRight className="h-4 w-4 shrink-0" />
-              </span>
-            </Link>
-          ))}
         </div>
       </SystemPageContent>
     </Page>
@@ -222,6 +205,34 @@ function PecadoCard() {
       </p>
       <span className="inline-flex items-center gap-1 text-sm text-primary">
         Ver leituras <ChevronRight className="h-4 w-4 shrink-0" />
+      </span>
+    </Link>
+  );
+}
+
+type Simple = {
+  to: "/galeria" | "/lojinha" | "/oferta" | "/tempo-com-deus" | "/radio";
+  label: string;
+  sub: string;
+  cta: string;
+  Icon: typeof Globe;
+};
+const SIMPLE: Record<string, Simple> = {
+  galeria: { to: "/galeria", label: "Galeria", sub: "Fotos e vídeos das expedições", cta: "Ver galeria", Icon: Images },
+  lojinha: { to: "/lojinha", label: "Lojinha", sub: "Produtos da manada", cta: "Ver produtos", Icon: ShoppingBag },
+  oferta: { to: "/oferta", label: "Oferta", sub: "Contribua com a manada", cta: "Abrir", Icon: HandCoins },
+  tempo: { to: "/tempo-com-deus", label: "Tempo com Deus", sub: "Timer de oração", cta: "Começar", Icon: Timer },
+  radio: { to: "/radio", label: "Rádio Mamutes", sub: "Ouça agora", cta: "Ouvir", Icon: Radio },
+};
+
+function SimpleTile({ to, label, sub, cta, Icon }: Simple) {
+  return (
+    <Link to={to} className="home-tile transition-colors hover:border-primary">
+      <Icon className="home-tile-icon text-gold" />
+      <h3 className="font-display uppercase text-foreground">{label}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
+      <span className="inline-flex items-center gap-1 text-sm text-primary">
+        {cta} <ChevronRight className="h-4 w-4 shrink-0" />
       </span>
     </Link>
   );
