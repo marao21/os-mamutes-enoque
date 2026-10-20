@@ -198,11 +198,53 @@ const TABS = [
   { to: "/devocional", label: "Diário da Expedição", icon: BookOpen },
 ] as const;
 
+/** Leader-panel destination for each public tab (admin tab + editor section). */
+export function adminTarget(pathname: string): { tab: string; sec?: string } {
+  if (pathname.startsWith("/p/")) return { tab: "paginas" };
+  const map: Record<string, { tab: string; sec?: string }> = {
+    "/manual": { tab: "sistema", sec: "manual" },
+    "/lojinha": { tab: "sistema", sec: "lojinha" },
+    "/galeria": { tab: "sistema", sec: "galeria" },
+    "/missoes": { tab: "sistema", sec: "missoes" },
+    "/tempo-com-deus": { tab: "sistema", sec: "tempo" },
+    "/radio": { tab: "sistema", sec: "radio" },
+    "/pecado": { tab: "sistema", sec: "pecado" },
+    "/plano": { tab: "sistema", sec: "plano" },
+    "/biblia": { tab: "sistema", sec: "textos" },
+    "/oferta": { tab: "pix" },
+    "/devocional": { tab: "devocional" },
+  };
+  return map[pathname] ?? { tab: "sistema" };
+}
+
+function useIsAdmin() {
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const check = (id: string | undefined) => {
+      if (!id) return setIsAdmin(false);
+      supabase.rpc("has_role", { _user_id: id, _role: "admin" }).then(({ data, error }) => {
+        if (active) setIsAdmin(!error && data === true);
+      });
+    };
+    supabase.auth.getSession().then(({ data: { session } }) => check(session?.user.id));
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_e, session) => check(session?.user.id));
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+  return isAdmin;
+}
+
 export function Page({ children }: { title: string; kicker?: string; children: ReactNode }) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const [user, setUser] = useState<User | null>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isAdmin = useIsAdmin();
   const slug = systemPageSlug(pathname);
   const { data: content } = useSystemPage(slug === "home" ? undefined : slug);
 
@@ -255,6 +297,18 @@ export function Page({ children }: { title: string; kicker?: string; children: R
           </div>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
+          {isAdmin && pathname !== "/admin" && (
+            <Button asChild variant="outline" size="icon" className="text-gold">
+              <Link
+                to="/admin"
+                search={adminTarget(pathname)}
+                aria-label="Editar no Painel do Líder"
+                title="Editar no Painel do Líder"
+              >
+                <ShieldAlert />
+              </Link>
+            </Button>
+          )}
           <MenuButton />
         </div>
       </header>
