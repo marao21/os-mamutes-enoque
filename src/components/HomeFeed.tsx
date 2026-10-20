@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Megaphone, PlayCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -69,6 +69,16 @@ export function Avisos() {
               <p className="avisos-blink font-display text-xl uppercase text-foreground">
                 {a.title}
               </p>
+              {a.image_url && (
+                <AvisoTarget url={a.link_url ?? ""} className="mt-3 block">
+                  <img
+                    src={a.image_url}
+                    alt=""
+                    loading="lazy"
+                    className="mx-auto w-full rounded-xl object-contain"
+                  />
+                </AvisoTarget>
+              )}
               {a.body && (
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                   {a.body}
