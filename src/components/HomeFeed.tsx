@@ -258,9 +258,18 @@ function AvisoLink({ url, variant = "inline" }: { url: string; variant?: "inline
     variant === "popup"
       ? "mt-4 inline-flex items-center justify-center gap-1 rounded-full bg-gold px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-elevated transition-transform hover:scale-105"
       : "mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-primary";
+  const clean = url.trim();
+  const [target = "", query = ""] = clean.split("?");
+  const params = new URLSearchParams(query);
+  const b = Number(params.get("b"));
+  const c = Number(params.get("c") ?? 1);
+  const label =
+    target === "/biblia" && Number.isInteger(b) && b >= 0 && b < BOOKS.length && c >= 1 && c <= BOOKS[b]!.ch
+      ? `Abrir ${BOOKS[b]!.pt} ${c}`
+      : "Abrir";
   return (
     <AvisoTarget url={url} className={cls}>
-      Abrir <ChevronRight className="h-4 w-4" />
+      {label} <ChevronRight className="h-4 w-4" />
     </AvisoTarget>
   );
 }
