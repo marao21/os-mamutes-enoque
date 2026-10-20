@@ -323,6 +323,15 @@
 }
 .home-missions-tile {
   border-color: color-mix(in oklab, var(--gold) 40%, var(--border));
+  aspect-ratio: auto;
+}
+.home-tile-image {
+  width: 80%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background-color: oklch(0.93 0.035 95);
+  border-radius: 6px;
+  margin: 0 auto 4px;
 }
 .home-tile > p:first-child {
   min-height: 20px;
