@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useOverride } from "@/lib/overrides";
 
 export type ShopProduct = {
@@ -6,6 +7,9 @@ export type ShopProduct = {
   price: string;
   description: string;
   image: string;
+  /** Per-product contacts; fall back to the shop-wide ones for older products. */
+  whatsapp?: string;
+  pix?: string;
 };
 export type ShopContent = {
   title: string;
@@ -26,14 +30,17 @@ export const DEFAULT_SHOP: ShopContent = {
 export function useShop() {
   const query = useOverride<Partial<ShopContent>>("lojinha");
   const data = query.data;
-  return {
-    ...query,
-    content: {
-      ...DEFAULT_SHOP,
-      ...data,
-      products: Array.isArray(data?.products) ? data.products : DEFAULT_SHOP.products,
-    } as ShopContent,
-  };
+  // Memoized so editors syncing from it don't reset the form on every render.
+  const content = useMemo(
+    () =>
+      ({
+        ...DEFAULT_SHOP,
+        ...data,
+        products: Array.isArray(data?.products) ? data.products : DEFAULT_SHOP.products,
+      }) as ShopContent,
+    [data],
+  );
+  return { ...query, content };
 }
 
 /** Keeps only digits so the number works in a wa.me link. */
