@@ -80,7 +80,8 @@ export const VERSIONS = [
   { id: "ARC09", label: "ARC", lang: "pt" },
   { id: "ARA", label: "ARA", lang: "pt" },
   { id: "NAA", label: "NAA", lang: "pt" },
-  { id: "NVIPT", label: "NVI", lang: "pt" },
+  { id: "NBV07", label: "NBV", lang: "pt" },
+  { id: "KJA", label: "KJA", lang: "pt" },
   { id: "NVT", label: "NVT", lang: "pt" },
   { id: "NTLH", label: "NTLH", lang: "pt" },
 ];
