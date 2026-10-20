@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { resetOverride, useSaveOverride } from "@/lib/overrides";
+import { useSaveOverride } from "@/lib/overrides";
 import { DEFAULT_SHOP, useShop, type ShopContent, type ShopProduct } from "@/lib/shop";
 
 export function ShopEditor() {
   const { content } = useShop();
   const save = useSaveOverride();
-  const qc = useQueryClient();
   const [form, setForm] = useState<ShopContent>(DEFAULT_SHOP);
   useEffect(() => {
     setForm(content);
@@ -35,13 +33,13 @@ export function ShopEditor() {
     });
 
   const handleSave = async () => {
-    if (form.whatsapp && form.whatsapp.replace(/\D/g, "").length < 10) {
-      toast.error("O WhatsApp precisa do DDD e do número (ex.: 73999998888).");
-      return;
-    }
     for (const p of form.products) {
       if (!p.name.trim()) {
         toast.error("Todo produto precisa de um nome.");
+        return;
+      }
+      if (p.whatsapp && p.whatsapp.replace(/\D/g, "").length < 10) {
+        toast.error(`O WhatsApp do produto "${p.name}" precisa do DDD e do número (ex.: 73999998888).`);
         return;
       }
       if (p.image && !/^https:\/\//.test(p.image.trim())) {
@@ -68,25 +66,6 @@ export function ShopEditor() {
         <div>
           <Label className="text-xs">Texto de apresentação</Label>
           <Input value={form.intro} onChange={(e) => upd({ intro: e.target.value })} />
-        </div>
-        <div>
-          <Label className="text-xs">WhatsApp para pedidos (DDD + número, só números)</Label>
-          <Input
-            value={form.whatsapp}
-            placeholder="73999998888"
-            inputMode="numeric"
-            onChange={(e) => upd({ whatsapp: e.target.value })}
-          />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Vazio = o botão “Pedir no WhatsApp” não aparece.
-          </p>
-        </div>
-        <div>
-          <Label className="text-xs">Chave Pix para pagamento</Label>
-          <Input value={form.pix} onChange={(e) => upd({ pix: e.target.value })} />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Vazio = o botão “Pagar no Pix” não aparece.
-          </p>
         </div>
       </div>
 
@@ -130,6 +109,24 @@ export function ShopEditor() {
               />
             </div>
           </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div>
+              <Label className="text-xs">WhatsApp do pedido (DDD + número)</Label>
+              <Input
+                value={p.whatsapp ?? ""}
+                placeholder="73999998888"
+                inputMode="numeric"
+                onChange={(e) => updProduct(i, { whatsapp: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Chave Pix deste produto</Label>
+              <Input value={p.pix ?? ""} onChange={(e) => updProduct(i, { pix: e.target.value })} />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Sem WhatsApp ou Pix, o botão correspondente não aparece para este produto.
+          </p>
           <div>
             <Label className="text-xs">Descrição (opcional)</Label>
             <Input
@@ -150,8 +147,16 @@ export function ShopEditor() {
             setForm((f) => ({
               ...f,
               products: [
+                {
+                  id: crypto.randomUUID(),
+                  name: "",
+                  price: "",
+                  description: "",
+                  image: "",
+                  whatsapp: f.products[0]?.whatsapp ?? f.whatsapp,
+                  pix: f.products[0]?.pix ?? f.pix,
+                },
                 ...f.products,
-                { id: crypto.randomUUID(), name: "", price: "", description: "", image: "" },
               ],
             }))
           }
@@ -159,21 +164,6 @@ export function ShopEditor() {
           <Plus className="h-4 w-4" /> Novo produto
         </Button>
         <Button onClick={handleSave}>Salvar lojinha</Button>
-        <Button
-          variant="ghost"
-          onClick={async () => {
-            if (!confirm("Apagar toda a lojinha e voltar ao vazio?")) return;
-            try {
-              await resetOverride("lojinha");
-              await qc.invalidateQueries({ queryKey: ["override", "lojinha"] });
-              toast.success("Lojinha limpa");
-            } catch (e) {
-              toast.error((e as Error).message);
-            }
-          }}
-        >
-          Limpar tudo
-        </Button>
       </div>
     </div>
   );
