@@ -6,10 +6,10 @@ import {
   ChevronRight,
   CalendarDays,
   TrendingUp,
+  Globe,
   Images,
   ShoppingBag,
 } from "lucide-react";
-import missoesCardAsset from "@/assets/missoes-card.png.asset.json";
 import { useMissions } from "@/lib/missions";
 import { Fragment } from "react";
 import { Page } from "@/components/Shell";
@@ -141,11 +141,7 @@ function Home() {
             to="/missoes"
             className="home-tile home-missions-tile transition-colors hover:border-primary"
           >
-            <img
-              src={missions.cardImage || missoesCardAsset.url}
-              alt="Para que todo o Brasil ouça"
-              className="home-tile-image"
-            />
+            <Globe className="home-tile-icon text-gold" />
             <h3 className="font-display uppercase text-foreground">{missions.title}</h3>
             <p className="mt-1 text-sm font-semibold text-gold">
               {missions.monthly}
