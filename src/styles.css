@@ -382,9 +382,6 @@ button.home-tile:hover {
   flex-shrink: 0;
 }
 @media (max-width: 639px) {
-  .home-tile > .home-tile-icon {
-    display: none;
-  }
   .home-tile > :last-child {
     padding-top: 4px;
   }
