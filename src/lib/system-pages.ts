@@ -65,14 +65,13 @@ export function normalizeHomeSections(sections: HomeSection[] | null | undefined
       result.push({ id: section.id, visible: section.visible !== false });
     }
   }
-  // New cards are inserted after their default predecessor so a saved order keeps working.
-  HOME_SECTIONS.forEach(({ id }, i) => {
-    if (seen.has(id)) return;
-    const prev = i > 0 ? HOME_SECTIONS[i - 1]!.id : null;
-    const at = prev ? result.findIndex((s) => s.id === prev) + 1 : 0;
-    result.splice(at, 0, { id, visible: true });
-    seen.add(id);
-  });
+  for (const { id } of HOME_SECTIONS) {
+    if (seen.has(id)) continue;
+    // The Bible card belongs among the first cards, right after the daily reading.
+    const at = id === "biblia" ? result.findIndex((s) => s.id === "reading") + 1 : 0;
+    if (at > 0) result.splice(at, 0, { id, visible: true });
+    else result.push({ id, visible: true });
+  }
   return result;
 }
 export function systemPageSlug(pathname: string): SystemSlug | undefined {
