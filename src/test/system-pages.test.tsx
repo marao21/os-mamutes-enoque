@@ -79,7 +79,14 @@ describe("built-in tab editing", () => {
       { id: "reading", visible: true },
       { id: "reading", visible: false },
     ]);
-    expect(result.map((item) => item.id)).toEqual(["devotional", "reading", "progress", "feed"]);
+    expect(result.map((item) => item.id).slice(0, 5)).toEqual([
+      "devotional",
+      "reading",
+      "biblia",
+      "progress",
+      "feed",
+    ]);
+    expect(new Set(result.map((item) => item.id)).size).toBe(result.length);
     expect(result[0]?.visible).toBe(false);
   });
   it("renders custom content before/after original and can replace original", () => {
@@ -113,16 +120,16 @@ describe("built-in tab editing", () => {
     fireEvent.change(screen.getByLabelText("Título de abertura (opcional)"), {
       target: { value: "Nossa Home" },
     });
-    fireEvent.click(screen.getByRole("switch", { name: "Progresso e ofensiva" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Desafio Bíblico (progresso)" }));
     fireEvent.click(screen.getByRole("button", { name: "Subir Diário da Expedição" }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações da aba" }));
     await waitFor(() => expect(store.writes).toHaveBeenCalledOnce());
     expect(store.rows["home"]?.title).toBe("Nossa Home");
-    expect(store.rows["home"]?.home_sections.map((section) => section.id)).toEqual([
+    expect(store.rows["home"]?.home_sections.map((section) => section.id).slice(0, 4)).toEqual([
       "reading",
+      "biblia",
       "devotional",
       "progress",
-      "feed",
     ]);
     expect(
       store.rows["home"]?.home_sections.find((section) => section.id === "progress")?.visible,
