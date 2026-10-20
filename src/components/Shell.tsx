@@ -46,7 +46,6 @@ function MenuButton() {
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const pages = useCustomPages();
   const { theme, setTheme } = useTheme();
   const item =
     "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-foreground hover:bg-muted";
@@ -101,83 +100,6 @@ function MenuButton() {
           <SheetTitle className="font-display uppercase">Menu</SheetTitle>
         </SheetHeader>
         <nav className="mt-4 flex flex-col gap-1">
-          {TABS.map(({ to, label, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              onClick={() => setOpen(false)}
-              activeOptions={{ exact: to === "/" }}
-              className={item}
-              activeProps={{ className: "text-primary" }}
-            >
-              <Icon className="h-5 w-5" /> {label}
-            </Link>
-          ))}
-          <Link
-            to="/tempo-com-deus"
-            onClick={() => setOpen(false)}
-            className={item}
-            activeProps={{ className: "text-primary" }}
-          >
-            <Timer className="h-5 w-5" /> Tempo com Deus
-          </Link>
-          <Link
-            to="/radio"
-            onClick={() => setOpen(false)}
-            className={item}
-            activeProps={{ className: "text-primary" }}
-          >
-            <Radio className="h-5 w-5" /> Rádio Mamutes
-          </Link>
-          <Link
-            to="/manual"
-            onClick={() => setOpen(false)}
-            className={item}
-            activeProps={{ className: "text-primary" }}
-          >
-            <BookOpen className="h-5 w-5" /> Manual do Mamute
-          </Link>
-          <Link
-            to="/missoes"
-            onClick={() => setOpen(false)}
-            className={item}
-            activeProps={{ className: "text-primary" }}
-          >
-            <Globe className="h-5 w-5" /> Missões
-          </Link>
-          <Link
-            to="/galeria"
-            onClick={() => setOpen(false)}
-            className={item}
-            activeProps={{ className: "text-primary" }}
-          >
-            <Images className="h-5 w-5" /> Galeria
-          </Link>
-          <Link
-            to="/lojinha"
-            onClick={() => setOpen(false)}
-            className={item}
-            activeProps={{ className: "text-primary" }}
-          >
-            <ShoppingBag className="h-5 w-5" /> Lojinha
-          </Link>
-          {pages.length > 0 && (
-            <p className="mt-3 px-3 text-xs font-semibold uppercase tracking-wider text-gold">
-              Mais
-            </p>
-          )}
-          {pages.map((p) => (
-            <Link
-              key={p.id}
-              to="/p/$slug"
-              params={{ slug: p.slug }}
-              onClick={() => setOpen(false)}
-              className={item}
-              activeProps={{ className: "text-primary" }}
-            >
-              <FileText className="h-5 w-5" /> {p.title}
-            </Link>
-          ))}
           {isAdmin && (
             <Link
               to="/admin"
@@ -316,15 +238,22 @@ export function Page({ children }: { title: string; kicker?: string; children: R
         >
           <ArrowLeft />
         </Button>
-        <img
-          src="/mamutes-logo-transparent-256.png"
-          alt="Logotipo dos Mamutes"
-          className="h-14 w-14 shrink-0 object-contain md:h-16 md:w-16"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-2xl uppercase leading-none text-foreground">Os Mamutes</p>
-          <p className="mt-1 text-xs font-semibold uppercase text-gold">Desafio Bíblico</p>
-        </div>
+        <Link
+          to="/"
+          aria-label="Ir para a Home"
+          title="Ir para a Home"
+          className="flex min-w-0 flex-1 items-center gap-3"
+        >
+          <img
+            src="/mamutes-logo-transparent-256.png"
+            alt="Logotipo dos Mamutes"
+            className="h-14 w-14 shrink-0 object-contain md:h-16 md:w-16"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-2xl uppercase leading-none text-foreground">Os Mamutes</p>
+            <p className="mt-1 text-xs font-semibold uppercase text-gold">Desafio Bíblico</p>
+          </div>
+        </Link>
         <div className="flex shrink-0 items-center gap-2">
           <MenuButton />
         </div>
