@@ -44,8 +44,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { createAdmin } from "@/lib/admin.functions";
 import { listMembros, type MembroRow } from "@/lib/membros.functions";
 
+const ADMIN_TABS = ["sistema", "avisos", "videos", "pix", "devocional", "paginas", "admins", "membros"];
+
 export const Route = createFileRoute("/admin")({
   ssr: false,
+  validateSearch: (s: Record<string, unknown>): { tab?: string; sec?: string } => ({
+    tab: typeof s.tab === "string" && ADMIN_TABS.includes(s.tab) ? s.tab : undefined,
+    sec: typeof s.sec === "string" ? s.sec : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Painel Admin — Os Mamutes" },
@@ -149,7 +155,7 @@ function AdminRoute() {
           <LogOut className="h-4 w-4" /> Sair
         </Button>
       </div>
-      <Tabs defaultValue="sistema">
+      <Tabs defaultValue={search.tab ?? "sistema"}>
         <TabsList className="grid h-auto w-full grid-cols-4 gap-1 sm:grid-cols-8">
           <TabsTrigger value="sistema" aria-label="Editar abas" title="Editar abas">
             <FileText className="h-4 w-4" />
@@ -182,7 +188,7 @@ function AdminRoute() {
             <h2 className="mb-3 font-display text-xl uppercase text-foreground">
               Conteúdo original das abas
             </h2>
-            <OriginalContentEditor />
+            <OriginalContentEditor initial={search.sec} />
           </div>
         </TabsContent>
         <TabsContent value="avisos">

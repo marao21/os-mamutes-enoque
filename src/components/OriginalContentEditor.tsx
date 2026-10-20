@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ManualEditor } from "@/components/ManualEditor";
 import { MissionsEditor } from "@/components/MissionsEditor";
 import { GalleryEditor } from "@/components/GalleryEditor";
@@ -37,10 +37,17 @@ const SECTIONS = [
   { id: "lojinha", label: "Lojinha" },
 ] as const;
 
-export function OriginalContentEditor() {
-  const [sec, setSec] = useState<(typeof SECTIONS)[number]["id"]>("textos");
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+export function OriginalContentEditor({ initial }: { initial?: string }) {
+  const valid = SECTIONS.find((s) => s.id === initial)?.id;
+  const [sec, setSec] = useState<SectionId>(valid ?? "textos");
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (valid) ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [valid]);
   return (
-    <div className="space-y-4">
+    <div ref={ref} className="scroll-mt-20 space-y-4">
       <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 rounded-xl border border-border bg-secondary p-1">
         {SECTIONS.map((s) => (
           <button
