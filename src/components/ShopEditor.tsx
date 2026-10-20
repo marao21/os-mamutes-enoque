@@ -147,16 +147,16 @@ export function ShopEditor() {
             setForm((f) => ({
               ...f,
               products: [
+                ...f.products,
                 {
                   id: crypto.randomUUID(),
                   name: "",
                   price: "",
                   description: "",
                   image: "",
-                  whatsapp: f.products[0]?.whatsapp ?? f.whatsapp,
-                  pix: f.products[0]?.pix ?? f.pix,
+                  whatsapp: f.products.at(-1)?.whatsapp ?? f.whatsapp,
+                  pix: f.products.at(-1)?.pix ?? f.pix,
                 },
-                ...f.products,
               ],
             }))
           }

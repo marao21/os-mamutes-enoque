@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ExternalLink, Image as ImageIcon, Plus, Trash2, Video } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Pin, PinOff, Image as ImageIcon, Plus, Trash2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -107,6 +107,23 @@ export function GalleryEditor() {
             </Button>
           </div>
 
+          <p className="text-xs text-muted-foreground">Fotos e vídeos novos entram no topo. Use “Fixar” para manter alguns sempre em cima.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => updAlbum(ai, { items: [newItem("image"), ...album.items] })}
+            >
+              <ImageIcon className="h-4 w-4" /> Foto
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => updAlbum(ai, { items: [newItem("video"), ...album.items] })}
+            >
+              <Video className="h-4 w-4" /> Vídeo
+            </Button>
+          </div>
           {album.items.map((item, ii) => (
             <div key={item.id} className="space-y-2 rounded-lg border border-dashed border-border p-2">
               <div className="flex items-center gap-2">
@@ -114,7 +131,19 @@ export function GalleryEditor() {
                   {item.kind === "video" ? <Video className="h-4 w-4" /> : <ImageIcon className="h-4 w-4" />}
                   {item.kind === "video" ? "Vídeo" : "Foto"}
                 </span>
+                {item.pinned && (
+                  <span className="text-xs font-semibold text-primary">Fixada</span>
+                )}
                 <div className="ml-auto flex gap-1">
+                  <Button
+                    size="sm"
+                    variant={item.pinned ? "secondary" : "ghost"}
+                    aria-label={item.pinned ? "Desafixar" : "Fixar no topo"}
+                    onClick={() => updItem(ai, ii, { pinned: !item.pinned })}
+                  >
+                    {item.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
+                    {item.pinned ? "Desafixar" : "Fixar"}
+                  </Button>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -164,22 +193,6 @@ export function GalleryEditor() {
             </div>
           ))}
 
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => updAlbum(ai, { items: [...album.items, newItem("image")] })}
-            >
-              <ImageIcon className="h-4 w-4" /> Foto
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => updAlbum(ai, { items: [...album.items, newItem("video")] })}
-            >
-              <Video className="h-4 w-4" /> Vídeo
-            </Button>
-          </div>
         </div>
       ))}
 
