@@ -95,7 +95,12 @@ function Lojinha() {
       )}
       <div className="grid grid-cols-2 gap-3">
         {content.products.map((p) => (
-          <ProductCard key={p.id} product={p} whatsapp={content.whatsapp} pix={content.pix} />
+          <ProductCard
+            key={p.id}
+            product={p}
+            whatsapp={p.whatsapp?.trim() || content.whatsapp}
+            pix={p.pix?.trim() || content.pix}
+          />
         ))}
       </div>
     </Page>

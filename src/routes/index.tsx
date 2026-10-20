@@ -1,7 +1,6 @@
 import { usePlanRaw, useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Flame,
   BookOpen,
   ChevronRight,
   CalendarDays,
@@ -9,8 +8,14 @@ import {
   Globe,
   Images,
   ShoppingBag,
+  HandCoins,
+  ShieldCheck,
+  Timer,
+  Radio,
+  FileText,
 } from "lucide-react";
 import { useMissions } from "@/lib/missions";
+import { useCustomPages } from "@/lib/content";
 import { Fragment } from "react";
 import { Page } from "@/components/Shell";
 import { HomeFeed, Avisos } from "@/components/HomeFeed";
@@ -39,13 +44,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { done, profiles } = useStore();
+  const { done } = useStore();
   const [len] = usePlanLength();
   const tx = useTexts();
   const PLAN = getPlan(len, usePlanRaw());
   const today = PLAN[Math.min(CURRENT_DAY, len) - 1];
   const pct = Math.round((done.size / len) * 100);
-  const me = profiles.find((p) => p.id === "me");
+  const pages = useCustomPages();
   const dev = DEVOTIONALS[0];
   const { data } = useSystemPage("home");
   const content = data ?? defaultSystemPage("home");
@@ -81,36 +86,24 @@ function Home() {
                 )}
 
                 {section.id === "progress" && (
-                  <>
-                    <Link
-                      to="/plano"
-                      className="home-tile block transition-colors hover:border-primary"
-                    >
-                      <TrendingUp className="home-tile-icon text-primary" />
-                      <p className="text-xs text-muted-foreground">{tx("home_progress")}</p>
-                      <p className="font-display text-3xl text-foreground">{pct}%</p>
-                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
-                        <div
-                          className="h-full rounded-full bg-primary transition-all"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {done.size} de {len} dias
-                      </p>
-                    </Link>
-                    <Link
-                      to="/plano"
-                      className="home-tile block transition-colors hover:border-primary"
-                    >
-                      <Flame className="home-tile-icon text-gold" />
-                      <p className="text-xs text-muted-foreground">{tx("home_streak")}</p>
-                      <p className="flex items-center gap-1 font-display text-3xl text-foreground">
-                        {me?.streak ?? 0}
-                      </p>
-                      <p className="mt-2 text-xs text-muted-foreground">{tx("home_streak_sub")}</p>
-                    </Link>
-                  </>
+                  <Link
+                    to="/plano"
+                    className="home-tile block transition-colors hover:border-primary"
+                  >
+                    <TrendingUp className="home-tile-icon text-primary" />
+                    <p className="text-xs font-semibold uppercase text-gold">Desafio Bíblico</p>
+                    <p className="text-xs text-muted-foreground">{tx("home_progress")}</p>
+                    <p className="font-display text-3xl text-foreground">{pct}%</p>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {done.size} de {len} dias
+                    </p>
+                  </Link>
                 )}
 
                 {section.id === "devotional" && dev && (
@@ -171,6 +164,37 @@ function Home() {
               Ver produtos <ChevronRight className="h-4 w-4 shrink-0" />
             </span>
           </Link>
+          {(
+            [
+              { to: "/oferta", label: "Oferta", sub: "Contribua com a manada", cta: "Abrir", Icon: HandCoins },
+              { to: "/pecado", label: "Pecado, Aqui Não!", sub: "21 dias de oração", cta: "Abrir", Icon: ShieldCheck },
+              { to: "/tempo-com-deus", label: "Tempo com Deus", sub: "Timer de oração", cta: "Começar", Icon: Timer },
+              { to: "/radio", label: "Rádio Mamutes", sub: "Ouça agora", cta: "Ouvir", Icon: Radio },
+            ] as const
+          ).map(({ to, label, sub, cta, Icon }) => (
+            <Link key={to} to={to} className="home-tile transition-colors hover:border-primary">
+              <Icon className="home-tile-icon text-gold" />
+              <h3 className="font-display uppercase text-foreground">{label}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
+              <span className="inline-flex items-center gap-1 text-sm text-primary">
+                {cta} <ChevronRight className="h-4 w-4 shrink-0" />
+              </span>
+            </Link>
+          ))}
+          {pages.map((p) => (
+            <Link
+              key={p.id}
+              to="/p/$slug"
+              params={{ slug: p.slug }}
+              className="home-tile transition-colors hover:border-primary"
+            >
+              <FileText className="home-tile-icon text-gold" />
+              <h3 className="font-display uppercase text-foreground break-words">{p.title}</h3>
+              <span className="mt-auto inline-flex items-center gap-1 text-sm text-primary">
+                Abrir <ChevronRight className="h-4 w-4 shrink-0" />
+              </span>
+            </Link>
+          ))}
         </div>
       </SystemPageContent>
     </Page>

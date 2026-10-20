@@ -4,7 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Images, PlayCircle, X } from "lucide-react";
 import { Page } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
-import { useGallery, type GalleryItem } from "@/lib/gallery";
+import { sortAlbumItems, useGallery, type GalleryItem } from "@/lib/gallery";
 import { youtubeId } from "@/lib/content";
 import { VideoPlayer } from "@/components/VideoPlayer";
 
@@ -103,7 +103,7 @@ function Galeria() {
               {album.title}
             </h2>
             <div className="grid grid-cols-2 gap-3">
-              {album.items.map((item) => (
+              {sortAlbumItems(album.items).map((item) => (
                 <figure key={item.id} className="min-w-0">
                   {item.kind === "video" ? (
                     <GalleryVideo item={item} />
