@@ -149,9 +149,22 @@ function PecadoEditor() {
     setDays(days.map((d, j) => (j === i ? { ...d, ...p } : d)));
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">
-        Os dias abrem o livro de Romanos no capítulo e versículo indicados.
-      </p>
+      <div className="rounded-xl border border-gold bg-card p-3 text-sm text-muted-foreground">
+        <p className="font-semibold text-foreground">Como preencher cada dia</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          <li>
+            <b>Referência</b>: o texto que aparece para o membro. Escreva como quiser, ex.:{" "}
+            <i>Salmos 4:5-6 / 9-11</i>.
+          </li>
+          <li>
+            <b>Livro, Capítulo e Versículo inicial</b>: para onde o app leva ao tocar no dia. No
+            exemplo acima: Livro <i>Salmos</i>, Capítulo <i>4</i>, Versículo <i>5</i>.
+          </li>
+          <li>
+            <b>Tema</b>: o título curto do dia (ex.: <i>Paz para dormir</i>).
+          </li>
+        </ul>
+      </div>
       {days.map((d, i) => (
         <div key={i} className="rounded-xl border border-border bg-card p-3">
           <div className="mb-2 flex items-center justify-between">
@@ -175,11 +188,25 @@ function PecadoEditor() {
               <Input value={d.tema} onChange={(e) => upd(i, { tema: e.target.value })} />
             </div>
             <div>
-              <Label className="text-xs">Capítulo de Romanos</Label>
+              <Label className="text-xs">Livro</Label>
+              <select
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={d.book ?? 44}
+                onChange={(e) => upd(i, { book: Number(e.target.value), chapter: 1, verse: 1 })}
+              >
+                {BOOKS.map(({ pt: name }, bi) => (
+                  <option key={bi} value={bi}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label className="text-xs">Capítulo</Label>
               <Input
                 type="number"
                 min={1}
-                max={16}
+                max={BOOKS[d.book ?? 44]?.ch ?? 150}
                 value={d.chapter}
                 onChange={(e) => upd(i, { chapter: Math.max(1, Number(e.target.value) || 1) })}
               />
