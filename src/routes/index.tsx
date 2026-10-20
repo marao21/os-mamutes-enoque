@@ -62,7 +62,11 @@ function Home() {
             .map((section) => (
               <Fragment key={section.id}>
                 {section.id === "reading" && today && (
-                  <section className="home-tile home-reading-tile bg-hero">
+                  <Link
+                    to="/biblia"
+                    search={{ day: CURRENT_DAY, plan: len }}
+                    className="home-tile home-reading-tile block bg-hero transition-colors hover:border-primary"
+                  >
                     <CalendarDays className="home-tile-icon text-primary" />
                     <p className="text-xs font-semibold uppercase text-gold">
                       Dia {CURRENT_DAY} de {len}
@@ -70,14 +74,10 @@ function Home() {
                     <h2 className="mt-2 font-display text-xl uppercase text-foreground">
                       {today.label}
                     </h2>
-                    <Link
-                      to="/biblia"
-                      search={{ day: CURRENT_DAY, plan: len }}
-                      className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline"
-                    >
+                    <span className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
                       {tx("home_reading_link")} <ChevronRight className="h-4 w-4" />
-                    </Link>
-                  </section>
+                    </span>
+                  </Link>
                 )}
 
                 {section.id === "progress" && (
