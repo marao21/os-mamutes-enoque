@@ -142,6 +142,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
 
   useEffect(() => {
     if (
@@ -155,7 +156,11 @@ function RootComponent() {
       .then(() => {
         const idle =
           window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 3000));
-        idle(() => void cacheBundledBibles());
+        idle(() => {
+          void cacheBundledBibles();
+          // Load every tab's code now so tabs never opened before still work offline.
+          for (const route of Object.values(router.routesById)) void router.loadRouteChunk(route);
+        });
       })
       .catch(() => {
         // App routes remain usable online even if the browser blocks PWA registration.

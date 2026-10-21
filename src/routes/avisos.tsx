@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { Megaphone } from "lucide-react";
 import { Page } from "@/components/Shell";
 import { AvisoLink, AvisoTarget } from "@/components/HomeFeed";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { usePublished, type Announcement } from "@/lib/content";
 
 export const Route = createFileRoute("/avisos")({
@@ -19,10 +21,14 @@ export const Route = createFileRoute("/avisos")({
 });
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long" });
+const formatDate = (iso: string) => dateFormat.format(new Date(iso));
 
 /** Every published announcement stays here, even after the Home popup is closed. */
 function AvisosPage() {
   const avisos = usePublished<Announcement>("announcements", "created_at", false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = avisos.find((a) => a.id === openId);
+
   return (
     <Page kicker="Recados dos líderes" title="Avisos">
       <header className="mb-4 flex items-center gap-3">
@@ -31,7 +37,7 @@ function AvisosPage() {
         </span>
         <div>
           <h1 className="font-display text-3xl uppercase leading-tight text-foreground">Avisos</h1>
-          <p className="text-sm text-muted-foreground">Todos os recados da manada</p>
+          <p className="text-sm text-muted-foreground">Toque em um aviso para ver completo</p>
         </div>
       </header>
       {avisos.length === 0 ? (
@@ -40,39 +46,70 @@ function AvisosPage() {
           <p className="mt-2 text-muted-foreground">Nenhum aviso no momento.</p>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-2 gap-3">
           {avisos.map((a) => (
             <li key={a.id}>
-              <article className="overflow-hidden rounded-2xl border border-border bg-card p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-gold">
-                  {dateFormat.format(new Date(a.created_at))}
-                </p>
-                <h2 className="mt-1 font-display text-xl uppercase leading-tight text-foreground">
-                  {a.title}
-                </h2>
-                {a.image_url && (
-                  <div className="mt-3">
-                    <AvisoTarget url={a.link_url ?? ""} className="block">
-                      <img
-                        src={a.image_url}
-                        alt=""
-                        loading="lazy"
-                        className="w-full rounded-xl object-contain"
-                      />
-                    </AvisoTarget>
-                  </div>
+              <button
+                type="button"
+                onClick={() => setOpenId(a.id)}
+                className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-left transition-colors hover:border-gold"
+              >
+                {a.image_url ? (
+                  <img
+                    src={a.image_url}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-square w-full bg-secondary object-cover object-top"
+                  />
+                ) : (
+                  <span className="flex aspect-square w-full items-center justify-center bg-gold/10 text-gold">
+                    <Megaphone className="h-10 w-10" />
+                  </span>
                 )}
-                {a.body && (
-                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                    {a.body}
-                  </p>
-                )}
-                {a.link_url && <AvisoLink url={a.link_url} />}
-              </article>
+                <span className="block p-2.5">
+                  <span className="block text-[0.65rem] font-semibold uppercase tracking-widest text-gold">
+                    {formatDate(a.created_at)}
+                  </span>
+                  <span className="mt-0.5 line-clamp-2 block font-display text-base uppercase leading-tight text-foreground">
+                    {a.title}
+                  </span>
+                </span>
+              </button>
             </li>
           ))}
         </ul>
       )}
+
+      <Dialog open={Boolean(open)} onOpenChange={(o) => !o && setOpenId(null)}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-gold/60 bg-card p-4"
+        >
+          {open && (
+            <article>
+              <p className="pr-6 text-xs font-semibold uppercase tracking-widest text-gold">
+                {formatDate(open.created_at)}
+              </p>
+              <DialogTitle className="mt-1 pr-6 font-display text-xl uppercase leading-tight text-foreground">
+                {open.title}
+              </DialogTitle>
+              {open.image_url && (
+                <div className="mt-3">
+                  <AvisoTarget url={open.link_url ?? ""} className="block">
+                    <img src={open.image_url} alt="" className="w-full rounded-xl object-contain" />
+                  </AvisoTarget>
+                </div>
+              )}
+              {open.body && (
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                  {open.body}
+                </p>
+              )}
+              {open.link_url && <AvisoLink url={open.link_url} />}
+            </article>
+          )}
+        </DialogContent>
+      </Dialog>
     </Page>
   );
 }

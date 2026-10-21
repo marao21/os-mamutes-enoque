@@ -4,7 +4,10 @@ const ASSET_CACHE = `os-mamutes-assets-${VERSION}`;
 const PAGE_CACHE = `os-mamutes-pages-${VERSION}`;
 // Bible translations and hymnals shipped in public/. Bump when those files change.
 const CONTENT_CACHE = "os-mamutes-content-v1";
-const OWN_CACHES = [SHELL_CACHE, ASSET_CACHE, PAGE_CACHE, CONTENT_CACHE];
+// Last copy of Supabase data (avisos, textos, devocionais…) and images, used only offline.
+const DATA_CACHE = "os-mamutes-data-v1";
+const IMAGE_CACHE = "os-mamutes-images-v1";
+const OWN_CACHES = [SHELL_CACHE, ASSET_CACHE, PAGE_CACHE, CONTENT_CACHE, DATA_CACHE, IMAGE_CACHE];
 // Ready right after install; the other translations are cached by the page in the background.
 const CONTENT_PRECACHE = [
   "/bible/nvi.json",
@@ -104,6 +107,19 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+
+  // Supabase table reads: always try the network, fall back to the last copy offline.
+  if (url.hostname.endsWith(".supabase.co") && url.pathname.startsWith("/rest/v1/")) {
+    event.respondWith(networkFirst(request, DATA_CACHE));
+    return;
+  }
+
+  // Images from any site (aviso posters, gallery, products): network first, saved copy offline.
+  if (request.destination === "image" && url.origin !== self.location.origin) {
+    event.respondWith(networkFirst(request, IMAGE_CACHE));
+    return;
+  }
+
   const isGoogleFont =
     ["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname) &&
     ["style", "font"].includes(request.destination);
@@ -194,3 +210,43 @@ self.addEventListener("notificationclick", (event) => {
     })(),
   );
 });
+
+async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  let response;
+  try {
+    response = await fetchWithTimeout(request, 8000);
+  } catch {
+    response = null;
+  }
+  if (response) {
+    if (response.ok || response.type === "opaque") {
+      // A full storage quota must not break the online response.
+      await cache.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  }
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  return new Response("[]", {
+    status: 503,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+// A weak signal ("lie-fi") would otherwise hang the app instead of using the saved copy.
+function fetchWithTimeout(request, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    fetch(request).then(
+      (response) => {
+        clearTimeout(timer);
+        resolve(response);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
