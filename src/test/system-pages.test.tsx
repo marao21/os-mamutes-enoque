@@ -74,20 +74,22 @@ describe("built-in tab editing", () => {
     expect(systemPageSlug("/p/lesson")).toBeUndefined();
   });
   it("preserves Home section order and visibility without duplicates", () => {
-    const result = normalizeHomeSections([
+    // Saved layouts may still list the old "reading" card.
+    const saved = [
       { id: "devotional", visible: false },
       { id: "reading", visible: true },
       { id: "reading", visible: false },
-    ]);
-    expect(result.map((item) => item.id).slice(0, 5)).toEqual([
-      "devotional",
-      "reading",
+    ] as unknown as Parameters<typeof normalizeHomeSections>[0];
+    const result = normalizeHomeSections(saved);
+    // The daily reading card moved into the Plano tab, so it is dropped from Home.
+    expect(result.map((item) => item.id).slice(0, 4)).toEqual([
       "biblia",
+      "devotional",
       "progress",
       "feed",
     ]);
     expect(new Set(result.map((item) => item.id)).size).toBe(result.length);
-    expect(result[0]?.visible).toBe(false);
+    expect(result[1]?.visible).toBe(false);
   });
   it("renders custom content before/after original and can replace original", () => {
     const page = {
@@ -125,8 +127,7 @@ describe("built-in tab editing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações da aba" }));
     await waitFor(() => expect(store.writes).toHaveBeenCalledOnce());
     expect(store.rows["home"]?.title).toBe("Nossa Home");
-    expect(store.rows["home"]?.home_sections.map((section) => section.id).slice(0, 4)).toEqual([
-      "reading",
+    expect(store.rows["home"]?.home_sections.map((section) => section.id).slice(0, 3)).toEqual([
       "biblia",
       "devotional",
       "progress",

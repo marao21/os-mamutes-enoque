@@ -48,9 +48,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { done, plan, currentDay, kind, days } = useStore();
+  const { done, plan, kind, days } = useStore();
   const tx = useTexts();
-  const today = plan[currentDay - 1];
   const doneCount = plan.filter((d) => done.has(d.day)).length;
   const pct = plan.length ? Math.round((doneCount / plan.length) * 100) : 0;
   const pages = useCustomPages();
@@ -69,36 +68,6 @@ function Home() {
             .filter((section) => section.visible)
             .map((section) => (
               <Fragment key={section.id}>
-                {section.id === "reading" && today && (
-                  <Link
-                    to="/biblia"
-                    search={{ day: currentDay }}
-                    className="home-tile home-reading-tile block bg-hero transition-colors hover:border-primary"
-                  >
-                    <CalendarDays className="home-tile-icon text-primary" />
-                    <p className="text-xs font-semibold uppercase text-gold">Desafio Bíblico</p>
-                    <p className="text-xs text-muted-foreground">
-                      Dia {currentDay} de {plan.length}
-                      {done.has(currentDay) && " · lido ✓"}
-                    </p>
-                    <h2 className="mt-2 font-display text-xl uppercase text-foreground">
-                      {today.label}
-                    </h2>
-                    <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {pct}% · {doneCount} de {plan.length} dias
-                    </p>
-                    <span className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
-                      {tx("home_reading_link")} <ChevronRight className="h-4 w-4" />
-                    </span>
-                  </Link>
-                )}
-
                 {section.id === "progress" && (
                   <Link
                     to="/plano"
@@ -110,8 +79,17 @@ function Home() {
                       {planName(kind, days)}
                     </h3>
                     <p className="font-display text-3xl text-foreground">{pct}%</p>
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {doneCount} de {plan.length} dias
+                    </p>
                     <span className="mt-1 inline-flex items-center gap-1 text-sm text-primary">
-                      Ver plano ou trocar <ChevronRight className="h-4 w-4 shrink-0" />
+                      Abrir plano <ChevronRight className="h-4 w-4 shrink-0" />
                     </span>
                   </Link>
                 )}

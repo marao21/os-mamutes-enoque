@@ -18,7 +18,6 @@ export const SYSTEM_TABS = [
 ] as const;
 export type SystemSlug = (typeof SYSTEM_TABS)[number]["slug"];
 export const HOME_SECTIONS = [
-  { id: "reading", label: "Desafio Bíblico (leitura do dia)" },
   { id: "biblia", label: "Bíblia" },
   { id: "progress", label: "Plano de leitura" },
   { id: "devotional", label: "Diário da Expedição" },
@@ -71,9 +70,8 @@ export function normalizeHomeSections(sections: HomeSection[] | null | undefined
   }
   for (const { id } of HOME_SECTIONS) {
     if (seen.has(id)) continue;
-    // The Bible card belongs among the first cards, right after the daily reading.
-    const at = id === "biblia" ? result.findIndex((s) => s.id === "reading") + 1 : 0;
-    if (at > 0) result.splice(at, 0, { id, visible: true });
+    // The Bible card belongs first; other new cards go to the end.
+    if (id === "biblia") result.unshift({ id, visible: true });
     else result.push({ id, visible: true });
   }
   return result;

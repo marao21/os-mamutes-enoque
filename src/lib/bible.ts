@@ -395,11 +395,7 @@ export const PLAN_KINDS: { id: PlanKind; label: string }[] = [
 ];
 export const PLAN_PRESETS: Record<PlanKind, { days: number; label: string }[]> = {
   biblia: PLAN_LENGTHS.map(({ id, label }) => ({ days: id, label })),
-  nt: [
-    { days: 30, label: "30 dias" },
-    { days: 90, label: "90 dias" },
-    { days: 180, label: "180 dias" },
-  ],
+  nt: [{ days: 30, label: "30 dias" }],
 };
 const NEW_TESTAMENT_START = BOOKS.findIndex((b) => b.en === "matthew");
 
