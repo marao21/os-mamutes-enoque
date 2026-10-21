@@ -385,3 +385,55 @@ export function getPlan(
 }
 
 export const PLAN: PlanDay[] = BASE_DEFAULT;
+
+type PlanRaw = { label: string; s: [number, number, number][] }[];
+
+export type PlanKind = "biblia" | "nt";
+export const PLAN_KINDS: { id: PlanKind; label: string }[] = [
+  { id: "biblia", label: "Bíblia toda" },
+  { id: "nt", label: "Novo Testamento" },
+];
+export const PLAN_PRESETS: Record<PlanKind, { days: number; label: string }[]> = {
+  biblia: PLAN_LENGTHS.map(({ id, label }) => ({ days: id, label })),
+  nt: [
+    { days: 30, label: "30 dias" },
+    { days: 90, label: "90 dias" },
+    { days: 180, label: "180 dias" },
+  ],
+};
+const NEW_TESTAMENT_START = BOOKS.findIndex((b) => b.en === "matthew");
+
+/** Chapters of a plan in reading order. The whole Bible follows the (editable) 180-day order. */
+export function planChapters(kind: PlanKind, raw?: PlanRaw): Ref[] {
+  if (kind === "nt")
+    return BOOKS.slice(NEW_TESTAMENT_START).flatMap((book) =>
+      Array.from({ length: book.ch }, (_, i) => ({ book, chapter: i + 1 })),
+    );
+  return getPlan(180, raw).flatMap((d) => d.refs);
+}
+
+export function planDayLimit(kind: PlanKind) {
+  return planChapters(kind).length;
+}
+
+export function planName(kind: PlanKind, days: number) {
+  const preset = PLAN_PRESETS[kind].find((p) => p.days === days);
+  return `${PLAN_KINDS.find((k) => k.id === kind)!.label} · ${preset?.label ?? `${days} dias`}`;
+}
+
+/**
+ * Daily readings for any plan and length. The whole Bible in 90/180/365 days keeps the
+ * curated plans; any other length spreads the chapters evenly over the chosen days.
+ */
+export function getReadingPlan(kind: PlanKind, days: number, raw?: PlanRaw): PlanDay[] {
+  if (kind === "biblia" && (days === 90 || days === 180 || days === 365)) return getPlan(days, raw);
+  const refs = planChapters(kind, raw);
+  const n = Math.min(Math.max(1, Math.round(days)), refs.length);
+  return Array.from({ length: n }, (_, i) => {
+    const dayRefs = refs.slice(
+      Math.floor((i * refs.length) / n),
+      Math.floor(((i + 1) * refs.length) / n),
+    );
+    return { day: i + 1, label: labelOf(dayRefs), refs: dayRefs };
+  });
+}

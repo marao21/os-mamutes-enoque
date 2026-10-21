@@ -120,7 +120,7 @@ describe("built-in tab editing", () => {
     fireEvent.change(screen.getByLabelText("Título de abertura (opcional)"), {
       target: { value: "Nossa Home" },
     });
-    fireEvent.click(screen.getByRole("switch", { name: "Desafio Bíblico (progresso)" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Plano de leitura" }));
     fireEvent.click(screen.getByRole("button", { name: "Subir Diário da Expedição" }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações da aba" }));
     await waitFor(() => expect(store.writes).toHaveBeenCalledOnce());

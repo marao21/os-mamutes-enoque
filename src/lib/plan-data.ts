@@ -1007,7 +1007,7 @@ export const PLAN_180_RAW: { label: string; s: [number, number, number][] }[] = 
     label: "Obadias 1 / Jonas 1 ao 3 / Miquéias 1 ao 2",
     s: [
       [30, 1, 1],
-      [31, 1, 3],
+      [31, 1, 4],
       [32, 1, 2],
     ],
   },

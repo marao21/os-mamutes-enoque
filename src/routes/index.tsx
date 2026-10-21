@@ -1,4 +1,4 @@
-import { usePlanRaw, useTexts } from "@/lib/overrides";
+import { useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   BookOpen,
@@ -25,9 +25,8 @@ import { Fragment } from "react";
 import { Page } from "@/components/Shell";
 import { HomeFeed, Avisos } from "@/components/HomeFeed";
 import { MissionsPopup } from "@/components/MissionsPopup";
-import { getPlan } from "@/lib/bible";
-import { usePlanLength } from "@/lib/plan-choice";
-import { CURRENT_DAY, DEVOTIONALS, useStore } from "@/lib/store";
+import { planName } from "@/lib/bible";
+import { DEVOTIONALS, useStore } from "@/lib/store";
 import { defaultSystemPage, normalizeHomeSections, useSystemPage } from "@/lib/system-pages";
 import { SystemPageContent } from "@/components/SystemPageContent";
 
@@ -49,12 +48,11 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { done } = useStore();
-  const [len] = usePlanLength();
+  const { done, plan, currentDay, kind, days } = useStore();
   const tx = useTexts();
-  const PLAN = getPlan(len, usePlanRaw());
-  const today = PLAN[Math.min(CURRENT_DAY, len) - 1];
-  const pct = Math.round((done.size / len) * 100);
+  const today = plan[currentDay - 1];
+  const doneCount = plan.filter((d) => done.has(d.day)).length;
+  const pct = plan.length ? Math.round((doneCount / plan.length) * 100) : 0;
   const pages = useCustomPages();
   const dev = DEVOTIONALS[0];
   const { data } = useSystemPage("home");
@@ -74,16 +72,27 @@ function Home() {
                 {section.id === "reading" && today && (
                   <Link
                     to="/biblia"
-                    search={{ day: CURRENT_DAY, plan: len }}
+                    search={{ day: currentDay }}
                     className="home-tile home-reading-tile block bg-hero transition-colors hover:border-primary"
                   >
                     <CalendarDays className="home-tile-icon text-primary" />
-                    <p className="text-xs font-semibold uppercase text-gold">
-                      Dia {CURRENT_DAY} de {len}
+                    <p className="text-xs font-semibold uppercase text-gold">Desafio Bíblico</p>
+                    <p className="text-xs text-muted-foreground">
+                      Dia {currentDay} de {plan.length}
+                      {done.has(currentDay) && " · lido ✓"}
                     </p>
                     <h2 className="mt-2 font-display text-xl uppercase text-foreground">
                       {today.label}
                     </h2>
+                    <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {pct}% · {doneCount} de {plan.length} dias
+                    </p>
                     <span className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
                       {tx("home_reading_link")} <ChevronRight className="h-4 w-4" />
                     </span>
@@ -96,18 +105,14 @@ function Home() {
                     className="home-tile block transition-colors hover:border-primary"
                   >
                     <TrendingUp className="home-tile-icon text-primary" />
-                    <p className="text-xs font-semibold uppercase text-gold">Desafio Bíblico</p>
-                    <p className="text-xs text-muted-foreground">{tx("home_progress")}</p>
+                    <p className="text-xs font-semibold uppercase text-gold">Plano de leitura</p>
+                    <h3 className="mt-1 font-display text-lg uppercase leading-tight text-foreground">
+                      {planName(kind, days)}
+                    </h3>
                     <p className="font-display text-3xl text-foreground">{pct}%</p>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {done.size} de {len} dias
-                    </p>
+                    <span className="mt-1 inline-flex items-center gap-1 text-sm text-primary">
+                      Ver plano ou trocar <ChevronRight className="h-4 w-4 shrink-0" />
+                    </span>
                   </Link>
                 )}
 

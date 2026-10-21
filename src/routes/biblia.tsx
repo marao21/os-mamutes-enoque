@@ -1,4 +1,5 @@
-import { usePlanRaw, useTexts } from "@/lib/overrides";
+import { useTexts } from "@/lib/overrides";
+import { useStore } from "@/lib/store";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +9,7 @@ import {
   DEFAULT_VERSION,
   downloadCompleteBibleOffline,
   isBundledVersion,
-  getPlan,
+  planName,
   VERSIONS,
   fetchChapter,
   OfflineChapterUnavailableError,
@@ -20,13 +21,11 @@ import { listPreparedOfflineChapterKeys } from "@/lib/offline-db";
 export const Route = createFileRoute("/biblia")({
   validateSearch: (
     s: Record<string, unknown>,
-  ): { day?: number; plan?: 90 | 180 | 365; b?: number; c?: number; v?: number } => {
-    const p = Number(s["plan"]);
+  ): { day?: number; b?: number; c?: number; v?: number } => {
     return {
       ...(s["b"] !== undefined ? { b: Number(s["b"]), c: Number(s["c"] ?? 1) } : {}),
       ...(s["day"] ? { day: Number(s["day"]) } : {}),
       ...(s["v"] ? { v: Number(s["v"]) } : {}),
-      ...(p === 90 || p === 365 || p === 180 ? { plan: p as 90 | 180 | 365 } : {}),
     };
   },
   head: () => ({
@@ -85,10 +84,10 @@ function readSavedBibleReading(): { version: string; bookIdx: number; chapter: n
 }
 
 function Biblia() {
-  const { day, plan, b, c, v: startVerse } = Route.useSearch();
-  const planRaw = usePlanRaw();
+  const { day, b, c, v: startVerse } = Route.useSearch();
+  const { plan: readingPlan, kind, days } = useStore();
   const tx = useTexts();
-  const today = day ? getPlan(plan ?? 180, planRaw)[day - 1] : undefined;
+  const today = day ? readingPlan[day - 1] : undefined;
   const start = today?.refs[0];
   const startBookIdx = start ? BOOKS.indexOf(start.book) : undefined;
   const startChapter = start?.chapter;
@@ -126,7 +125,7 @@ function Biblia() {
     setChapter(referenceChapter);
     setSelectedVerse(startVerse ?? 1);
     setShouldScrollToVerse(Boolean(startVerse));
-  }, [b, c, day, plan, startBookIdx, startChapter, startVerse]);
+  }, [b, c, day, startBookIdx, startChapter, startVerse]);
 
   const prepareOfflineBible = async (targetVersion: string, initialCount = 0) => {
     if (downloadController.current) return;
@@ -275,7 +274,7 @@ function Biblia() {
   }, [status, selectedVerse, bookIdx, chapter, shouldScrollToVerse]);
 
   const navigate = Route.useNavigate();
-  const fullPlan = getPlan(plan ?? 180, planRaw);
+  const fullPlan = readingPlan;
   const pos = today
     ? today.refs.findIndex((r) => BOOKS.indexOf(r.book) === bookIdx && r.chapter === chapter)
     : -1;
@@ -292,7 +291,7 @@ function Biblia() {
     if (r) return goTo(BOOKS.indexOf(r.book), r.chapter);
     const nd = fullPlan[day!];
     if (nd) {
-      navigate({ search: { day: nd.day, plan: plan ?? 180 } });
+      navigate({ search: { day: nd.day } });
       goTo(BOOKS.indexOf(nd.refs[0]!.book), nd.refs[0]!.chapter);
     }
   };
@@ -303,7 +302,7 @@ function Biblia() {
     const pd = fullPlan[day! - 2];
     if (pd) {
       const l = pd.refs[pd.refs.length - 1]!;
-      navigate({ search: { day: pd.day, plan: plan ?? 180 } });
+      navigate({ search: { day: pd.day } });
       goTo(BOOKS.indexOf(l.book), l.chapter);
     }
   };
@@ -328,11 +327,7 @@ function Biblia() {
 
   return (
     <Page
-      kicker={
-        today
-          ? `Leitura do dia ${day} · Plano ${plan === 365 ? "1 ano" : `${plan ?? 180} dias`}`
-          : tx("biblia_kicker")
-      }
+      kicker={today ? `Leitura do dia ${day} · ${planName(kind, days)}` : tx("biblia_kicker")}
       title={tx("biblia_title")}
     >
       {today && (

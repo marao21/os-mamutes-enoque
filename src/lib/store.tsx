@@ -1,25 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { getReadingPlan, planDayLimit, type PlanDay, type PlanKind } from "@/lib/bible";
+import { usePlanRaw } from "@/lib/overrides";
 
-// Mock state shaped like the future Supabase tables:
-// profiles, reading_plan, user_progress, devotionals.
-export type Profile = { id: string; name: string; done: number; streak: number };
 export type Devotional = { day: number; title: string; verse: string; ref: string; body: string[] };
-
-export const CURRENT_DAY = 23;
-export const ME = { id: "me", name: "Andrea" };
-
-const initialDone = new Set(Array.from({ length: 20 }, (_, i) => i + 1));
-const PROGRESS_KEY = "mamutes-reading-progress";
-
-const PROFILES: Profile[] = [
-  { id: "1", name: "Pr. Marcos", done: 23, streak: 23 },
-  { id: "2", name: "João Pedro", done: 22, streak: 15 },
-  { id: "3", name: "Carlos Henrique", done: 21, streak: 12 },
-  { id: "4", name: "Ricardo Alves", done: 18, streak: 6 },
-  { id: "5", name: "Felipe Souza", done: 17, streak: 9 },
-  { id: "6", name: "Thiago Lima", done: 14, streak: 3 },
-  { id: "7", name: "Bruno Costa", done: 11, streak: 1 },
-];
 
 export const DEVOTIONALS: Devotional[] = [
   {
@@ -68,75 +51,139 @@ export const DEVOTIONALS: Devotional[] = [
   },
 ];
 
+const PLAN_KEY = "mamutes-reading-plan";
+// Older versions kept one plan length and one list of days read.
+const LEGACY_LENGTH_KEY = "mamutes-plan";
+const LEGACY_PROGRESS_KEY = "mamutes-reading-progress";
+
+type PlanProgress = { start: string; done: number[] };
+type SavedPlans = { kind: PlanKind; days: number; progress: Record<string, PlanProgress> };
+
+const planId = (kind: PlanKind, days: number) => `${kind}-${days}`;
+
+/** Local calendar date as YYYY-MM-DD. */
+function isoDay(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function daysAgo(n: number) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return isoDay(d);
+}
+
+function daysSince(start: string) {
+  const [y, m, d] = start.split("-").map(Number);
+  const from = new Date(y!, m! - 1, d!);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((today.getTime() - from.getTime()) / 86_400_000);
+}
+
+function readSaved(): SavedPlans {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PLAN_KEY) ?? "null") as SavedPlans | null;
+    if (saved && (saved.kind === "biblia" || saved.kind === "nt") && saved.days > 0) return saved;
+  } catch {
+    /* Start fresh below. */
+  }
+  // Carry over progress from the previous version. The demo seed (days 1-20 already read)
+  // was never real progress, so it is dropped.
+  const legacyDays = Number(localStorage.getItem(LEGACY_LENGTH_KEY));
+  const days = legacyDays === 90 || legacyDays === 365 ? legacyDays : 180;
+  let done: number[] = [];
+  try {
+    const old: unknown = JSON.parse(localStorage.getItem(LEGACY_PROGRESS_KEY) ?? "[]");
+    if (Array.isArray(old) && old.every((d) => Number.isInteger(d))) done = old as number[];
+  } catch {
+    /* No earlier progress. */
+  }
+  const isDemoSeed = done.length === 20 && done.every((d, i) => d === i + 1);
+  if (isDemoSeed) done = [];
+  return {
+    kind: "biblia",
+    days,
+    progress: { [planId("biblia", days)]: { start: daysAgo(done.length), done } },
+  };
+}
+
 type Ctx = {
+  kind: PlanKind;
+  days: number;
+  plan: PlanDay[];
+  /** Day of the plan for today, counted from the day the person started it. */
+  currentDay: number;
   done: Set<number>;
-  toggle: (d: number) => void;
-  profiles: Profile[];
-  addProfile?: (name: string) => void;
+  toggle: (day: number) => void;
+  choosePlan: (kind: PlanKind, days: number) => void;
+  restart: () => void;
 };
 
 const C = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [done, setDone] = useState<Set<number>>(initialDone);
-  const [progressRestored, setProgressRestored] = useState(false);
+  const raw = usePlanRaw();
+  const [saved, setSaved] = useState<SavedPlans>({ kind: "biblia", days: 180, progress: {} });
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(PROGRESS_KEY);
-      if (saved) {
-        const days: unknown = JSON.parse(saved);
-        if (
-          Array.isArray(days) &&
-          days.every((day) => Number.isInteger(day) && day >= 1 && day <= 365)
-        ) {
-          setDone(new Set(days));
-        }
-      }
+      setSaved(readSaved());
     } catch {
-      // Keep the bundled starting progress if local storage is unavailable.
+      /* Storage unavailable: keep the default plan for this visit. */
     }
-    setProgressRestored(true);
+    setRestored(true);
   }, []);
 
   useEffect(() => {
-    if (!progressRestored) return;
+    if (!restored) return;
     try {
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify([...done]));
+      localStorage.setItem(PLAN_KEY, JSON.stringify(saved));
     } catch {
-      // The app remains usable if the browser denies local storage.
+      /* The app remains usable if the browser denies local storage. */
     }
-  }, [done, progressRestored]);
+  }, [saved, restored]);
 
-  const toggle = (d: number) =>
-    setDone((s) => {
-      const n = new Set(s);
-      if (n.has(d)) {
-        n.delete(d);
-      } else {
-        n.add(d);
-      }
-      return n;
-    });
+  const { kind, days } = saved;
+  const id = planId(kind, days);
+  const progress = saved.progress[id] ?? { start: isoDay(), done: [] };
+  const plan = useMemo(() => getReadingPlan(kind, days, raw), [kind, days, raw]);
+  const currentDay = Math.min(Math.max(daysSince(progress.start) + 1, 1), plan.length);
+  const done = useMemo(() => new Set(progress.done), [progress.done]);
 
-  let streak = 0;
-  for (let d = CURRENT_DAY; d > 0 && done.has(d); d--) streak++;
-  if (!done.has(CURRENT_DAY)) {
-    streak = 0;
-    for (let d = CURRENT_DAY - 1; d > 0 && done.has(d); d--) streak++;
-  }
-  const profiles = [
-    ...PROFILES,
-    { id: ME.id, name: `${ME.name} (você)`, done: done.size, streak },
-  ].sort((a, b) => b.done - a.done || b.streak - a.streak);
+  const update = (next: PlanProgress) =>
+    setSaved((s) => ({ ...s, progress: { ...s.progress, [id]: next } }));
 
-  const addProfile = (name: string) => {
-    if (!name.trim()) return;
-    const newProfile: Profile = { id: String(Date.now()), name: name.trim(), done: 0, streak: 0 };
-    PROFILES.push(newProfile);
+  const value: Ctx = {
+    kind,
+    days,
+    plan,
+    currentDay,
+    done,
+    toggle: (day) =>
+      update({
+        ...progress,
+        done: done.has(day) ? progress.done.filter((d) => d !== day) : [...progress.done, day],
+      }),
+    choosePlan: (nextKind, nextDays) => {
+      const n = Math.min(Math.max(1, Math.round(nextDays)), planDayLimit(nextKind));
+      const nextId = planId(nextKind, n);
+      setSaved((s) => ({
+        kind: nextKind,
+        days: n,
+        // Returning to a plan keeps its progress; a new plan starts today.
+        progress: s.progress[nextId]
+          ? s.progress
+          : { ...s.progress, [nextId]: { start: isoDay(), done: [] } },
+      }));
+    },
+    restart: () => update({ start: isoDay(), done: [] }),
   };
 
-  return <C.Provider value={{ done, toggle, profiles, addProfile }}>{children}</C.Provider>;
+  return <C.Provider value={value}>{children}</C.Provider>;
 }
 
 export const useStore = () => {

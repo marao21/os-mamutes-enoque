@@ -21,7 +21,6 @@ export const TEXT_FIELDS: { tab: string; fields: { key: string; label: string; d
       tab: "Home",
       fields: [
         { key: "home_reading_link", label: "Link da leitura", def: "Abrir texto da leitura" },
-        { key: "home_progress", label: "Título do progresso", def: "Progresso" },
         { key: "home_streak", label: "Título da ofensiva", def: "Ofensiva" },
         { key: "home_streak_sub", label: "Texto da ofensiva", def: "dias seguidos" },
         { key: "home_dev_title", label: "Título do devocional", def: "Diário da Expedição" },
