@@ -1,4 +1,4 @@
-import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Home,
   CalendarDays,
@@ -19,7 +19,6 @@ import {
   ChevronDown,
   Timer,
   Radio,
-  ArrowLeft,
   Globe,
   Images,
   ShoppingBag,
@@ -45,7 +44,6 @@ function MenuButton() {
   const [open, setOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const { theme, setTheme } = useTheme();
   const item =
     "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-foreground hover:bg-muted";
@@ -65,19 +63,6 @@ function MenuButton() {
       subscription.unsubscribe();
     };
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    setIsAdmin(false);
-    if (user) {
-      supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }).then(({ data, error }) => {
-        if (active) setIsAdmin(!error && data === true);
-      });
-    }
-    return () => {
-      active = false;
-    };
-  }, [user]);
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
@@ -99,18 +84,7 @@ function MenuButton() {
         <SheetHeader>
           <SheetTitle className="font-display uppercase">Menu</SheetTitle>
         </SheetHeader>
-        <nav className="mt-4 flex flex-col gap-1">
-          {isAdmin && (
-            <Link
-              to="/admin"
-              onClick={() => setOpen(false)}
-              className={`${item} text-gold font-semibold`}
-            >
-              <ShieldAlert className="h-5 w-5" /> Painel Admin
-            </Link>
-          )}
-        </nav>
-        <section className="mt-6 border-t border-border pt-4">
+        <section className="mt-4">
           <h3 className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Conta
           </h3>
@@ -213,6 +187,7 @@ export function adminTarget(pathname: string): { tab?: string } {
     "/biblia": "textos",
     "/oferta": "pix",
     "/devocional": "devocional",
+    "/avisos": "avisos",
   };
   const tab = map[pathname];
   return tab ? { tab } : {};
@@ -241,8 +216,6 @@ function useIsAdmin() {
 }
 
 export function Page({ children }: { title: string; kicker?: string; children: ReactNode }) {
-  const router = useRouter();
-  const canGoBack = useCanGoBack();
   const [user, setUser] = useState<User | null>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isAdmin = useIsAdmin();
@@ -267,20 +240,6 @@ export function Page({ children }: { title: string; kicker?: string; children: R
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-6 pt-0 md:max-w-2xl lg:max-w-3xl relative overflow-x-clip">
       <header className="sticky top-0 z-40 -mx-4 mb-5 flex min-h-16 md:rounded-b-2xl items-center gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Voltar"
-          title="Voltar"
-          disabled={!canGoBack && pathname === "/"}
-          className="h-11 w-11 shrink-0 text-foreground"
-          onClick={() => {
-            if (canGoBack) router.history.back();
-            else void router.navigate({ to: "/" });
-          }}
-        >
-          <ArrowLeft />
-        </Button>
         <Link
           to="/"
           aria-label="Ir para a Home"

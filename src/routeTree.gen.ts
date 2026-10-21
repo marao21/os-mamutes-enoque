@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AvisosRouteImport } from './routes/avisos'
 import { Route as BibliaRouteImport } from './routes/biblia'
 import { Route as DevocionalRouteImport } from './routes/devocional'
 import { Route as GaleriaRouteImport } from './routes/galeria'
@@ -35,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AvisosRoute = AvisosRouteImport.update({
+  id: '/avisos',
+  path: '/avisos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BibliaRoute = BibliaRouteImport.update({
@@ -116,6 +122,7 @@ const PSlugRoute = PSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/avisos': typeof AvisosRoute
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/galeria': typeof GaleriaRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/avisos': typeof AvisosRoute
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/galeria': typeof GaleriaRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/avisos': typeof AvisosRoute
   '/biblia': typeof BibliaRoute
   '/devocional': typeof DevocionalRoute
   '/galeria': typeof GaleriaRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/avisos'
     | '/biblia'
     | '/devocional'
     | '/galeria'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/avisos'
     | '/biblia'
     | '/devocional'
     | '/galeria'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/avisos'
     | '/biblia'
     | '/devocional'
     | '/galeria'
@@ -234,6 +246,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AvisosRoute: typeof AvisosRoute
   BibliaRoute: typeof BibliaRoute
   DevocionalRoute: typeof DevocionalRoute
   GaleriaRoute: typeof GaleriaRoute
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/avisos': {
+      id: '/avisos'
+      path: '/avisos'
+      fullPath: '/avisos'
+      preLoaderRoute: typeof AvisosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/biblia': {
@@ -378,6 +398,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AvisosRoute: AvisosRoute,
   BibliaRoute: BibliaRoute,
   DevocionalRoute: DevocionalRoute,
   GaleriaRoute: GaleriaRoute,

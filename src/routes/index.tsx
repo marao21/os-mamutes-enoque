@@ -7,6 +7,7 @@ import {
   TrendingUp,
   Globe,
   Images,
+  Megaphone,
   Music,
   ShoppingBag,
   BookMarked,
@@ -212,13 +213,14 @@ function PecadoCard() {
 }
 
 type Simple = {
-  to: "/galeria" | "/lojinha" | "/oferta" | "/tempo-com-deus" | "/radio" | "/hinos";
+  to: "/galeria" | "/lojinha" | "/oferta" | "/tempo-com-deus" | "/radio" | "/hinos" | "/avisos";
   label: string;
   sub: string;
   cta: string;
   Icon: typeof Globe;
 };
 const SIMPLE: Record<string, Simple> = {
+  avisos: { to: "/avisos", label: "Avisos", sub: "Todos os recados da manada", cta: "Ver avisos", Icon: Megaphone },
   hinos: { to: "/hinos", label: "Hinos", sub: "Harpa, Cantor Cristão e Coletânea", cta: "Abrir hinário", Icon: Music },
   galeria: { to: "/galeria", label: "Galeria", sub: "Fotos e vídeos das expedições", cta: "Ver galeria", Icon: Images },
   lojinha: { to: "/lojinha", label: "Lojinha", sub: "Produtos da manada", cta: "Ver produtos", Icon: ShoppingBag },

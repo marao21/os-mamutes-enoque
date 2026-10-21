@@ -192,7 +192,7 @@ export function HomeFeed({ tiles = false }: { tiles?: boolean }) {
   );
 }
 
-function AvisoTarget({
+export function AvisoTarget({
   url,
   className,
   children,
@@ -253,7 +253,7 @@ function AvisoTarget({
   return <>{children}</>;
 }
 
-function AvisoLink({ url, variant = "inline" }: { url: string; variant?: "inline" | "popup" }) {
+export function AvisoLink({ url, variant = "inline" }: { url: string; variant?: "inline" | "popup" }) {
   const cls =
     variant === "popup"
       ? "mt-4 inline-flex items-center justify-center gap-1 rounded-full bg-gold px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-primary-foreground shadow-elevated transition-transform hover:scale-105"
