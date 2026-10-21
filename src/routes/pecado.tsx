@@ -1,8 +1,10 @@
 import { usePecadoDays, useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, Circle, ChevronRight } from "lucide-react";
+import { CheckCircle2, Circle, ChevronRight, PlayCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Page } from "@/components/Shell";
+import { VideoDialog } from "@/components/VideoPlayer";
+import { youtubeId } from "@/lib/content";
 
 export const Route = createFileRoute("/pecado")({
   head: () => ({
@@ -63,7 +65,7 @@ function Pecado() {
         </p>
       </section>
       <ul className="space-y-2">
-        {DAYS.map(({ ref, chapter: ch, tema, verse: v, book }, i) => {
+        {DAYS.map(({ ref, chapter: ch, tema, verse: v, book, video }, i) => {
           const d = i + 1,
             ok = done.includes(d);
           return (
@@ -97,6 +99,7 @@ function Pecado() {
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </Link>
+              {video && <DayVideo url={video} title={`Dia ${d} · ${tema || ref}`} />}
             </li>
           );
         })}
@@ -105,5 +108,41 @@ function Pecado() {
         {tx("pecado_footer")}
       </p>
     </Page>
+  );
+}
+
+const videoButton =
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold text-gold hover:bg-gold/10";
+
+/** YouTube links play inside the app; any other link opens in a new tab. */
+function DayVideo({ url, title }: { url: string; title: string }) {
+  const [open, setOpen] = useState(false);
+  const id = youtubeId(url);
+  if (!id)
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Assistir vídeo: ${title}`}
+        title="Assistir vídeo"
+        className={videoButton}
+      >
+        <PlayCircle className="h-5 w-5" />
+      </a>
+    );
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Assistir vídeo: ${title}`}
+        title="Assistir vídeo"
+        className={videoButton}
+      >
+        <PlayCircle className="h-5 w-5" />
+      </button>
+      <VideoDialog videoId={id} title={title} open={open} onOpenChange={setOpen} />
+    </>
   );
 }

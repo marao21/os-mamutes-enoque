@@ -198,8 +198,8 @@ const TABS = [
   { to: "/devocional", label: "Diário da Expedição", icon: BookOpen },
 ] as const;
 
-/** Leader-panel section that edits each public tab. */
-export function adminTarget(pathname: string): { tab: string } {
+/** Leader-panel section that edits each public tab; other pages open the panel home. */
+export function adminTarget(pathname: string): { tab?: string } {
   if (pathname.startsWith("/p/")) return { tab: "paginas" };
   const map: Record<string, string> = {
     "/manual": "manual",
@@ -214,7 +214,8 @@ export function adminTarget(pathname: string): { tab: string } {
     "/oferta": "pix",
     "/devocional": "devocional",
   };
-  return { tab: map[pathname] ?? "abas" };
+  const tab = map[pathname];
+  return tab ? { tab } : {};
 }
 
 function useIsAdmin() {

@@ -112,6 +112,10 @@ export function PecadoEditor() {
           <li>
             <b>Tema</b>: o título curto do dia (ex.: <i>Paz para dormir</i>).
           </li>
+          <li>
+            <b>Vídeo</b> (opcional): link do YouTube ou de outro site. Aparece um botão de vídeo no
+            dia.
+          </li>
         </ul>
       </div>
       {days.map((d, i) => (
@@ -167,6 +171,16 @@ export function PecadoEditor() {
                 min={1}
                 value={d.verse}
                 onChange={(e) => upd(i, { verse: Math.max(1, Number(e.target.value) || 1) })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label className="text-xs">Vídeo (YouTube ou outro link, opcional)</Label>
+              <Input
+                type="url"
+                inputMode="url"
+                placeholder="https://youtube.com/…"
+                value={d.video ?? ""}
+                onChange={(e) => upd(i, { video: e.target.value.trim() })}
               />
             </div>
           </div>

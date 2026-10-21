@@ -4,7 +4,15 @@ import { PLAN_180_RAW } from "@/lib/plan-data";
 
 export type PlanRaw = { label: string; s: [number, number, number][] }[];
 /** book = index in BOOKS (default Romanos, 44). */
-export type PecadoDay = { ref: string; chapter: number; tema: string; verse: number; book?: number };
+export type PecadoDay = {
+  ref: string;
+  chapter: number;
+  tema: string;
+  verse: number;
+  book?: number;
+  /** Optional YouTube or other video link shown on the day card. */
+  video?: string;
+};
 
 /** Editable fixed texts per tab: key, label, default value. */
 export const TEXT_FIELDS: { tab: string; fields: { key: string; label: string; def: string }[] }[] =
