@@ -1,7 +1,7 @@
 import { usePecadoDays, useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, Circle, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, PartyPopper, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Shell";
 import { AnyVideoPlayer } from "@/components/VideoPlayer";
 
@@ -28,8 +28,18 @@ export const Route = createFileRoute("/pecado")({
 const ROMANOS = 44;
 const KEY = "mamutes-pecado";
 
+const navButton =
+  "flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-secondary disabled:opacity-30";
+const actionButton =
+  "flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
+
 function Pecado() {
+  const DAYS = usePecadoDays();
+  const tx = useTexts();
   const [done, setDone] = useState<number[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const cardRef = useRef<HTMLElement>(null);
+
   useEffect(() => {
     try {
       setDone(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
@@ -37,14 +47,38 @@ function Pecado() {
       /* ignore */
     }
   }, []);
-  const toggle = (d: number) => {
-    const n = done.includes(d) ? done.filter((x) => x !== d) : [...done, d];
-    setDone(n);
-    localStorage.setItem(KEY, JSON.stringify(n));
+
+  const total = DAYS.length;
+  const isDone = (n: number) => done.includes(n);
+  const doneCount = DAYS.filter((_, i) => isDone(i + 1)).length;
+  const firstPending = DAYS.findIndex((_, i) => !isDone(i + 1)) + 1;
+  // The day the person picked; otherwise the first one still to do.
+  const current = Math.min(selected ?? (firstPending || total), total);
+  const day = DAYS[current - 1];
+  const allDone = total > 0 && doneCount === total;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+  const save = (next: number[]) => {
+    setDone(next);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {
+      /* Progress still works during this visit. */
+    }
   };
-  const DAYS = usePecadoDays();
-  const tx = useTexts();
-  const pct = Math.round((done.length / DAYS.length) * 100);
+  const show = (n: number) => {
+    setSelected(n);
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const markDone = () => {
+    const next = [...done.filter((x) => x !== current), current];
+    save(next);
+    // Move on to the next day still to do (wrapping to earlier skipped days).
+    const after = DAYS.findIndex((_, i) => i + 1 > current && !next.includes(i + 1)) + 1;
+    const before = DAYS.findIndex((_, i) => !next.includes(i + 1)) + 1;
+    show(after || before || current);
+  };
+  const undo = () => save(done.filter((x) => x !== current));
 
   return (
     <Page kicker={tx("pecado_kicker")} title={tx("pecado_title")}>
@@ -60,55 +94,127 @@ function Pecado() {
           />
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          {done.length} de {DAYS.length} dias concluídos
+          {doneCount} de {total} dias concluídos
         </p>
       </section>
-      <ul className="space-y-2">
-        {DAYS.map(({ ref, chapter: ch, tema, verse: v, book, video }, i) => {
-          const d = i + 1,
-            ok = done.includes(d);
-          return (
-            <li
-              key={d}
-              className={`rounded-xl border bg-card p-3 ${ok ? "border-success" : "border-border"}`}
+
+      {allDone && (
+        <section className="mb-4 flex items-center gap-3 rounded-2xl border border-success bg-success/10 p-4">
+          <PartyPopper className="h-7 w-7 shrink-0 text-success" />
+          <p className="text-sm font-semibold text-foreground">
+            Você concluiu os {total} dias! Toque em qualquer dia abaixo para rever.
+          </p>
+        </section>
+      )}
+
+      {day && (
+        <article
+          ref={cardRef}
+          aria-live="polite"
+          className={`scroll-mt-24 overflow-hidden rounded-2xl border bg-card ${isDone(current) ? "border-success" : "border-gold"}`}
+        >
+          <header className="flex items-center justify-between gap-2 border-b border-border px-2 py-2">
+            <button
+              type="button"
+              onClick={() => setSelected(current - 1)}
+              disabled={current <= 1}
+              aria-label="Dia anterior"
+              className={navButton}
             >
-              {video && (
-                <div className="mb-3">
-                  <AnyVideoPlayer url={video} title={`Dia ${d} · ${tema || ref}`} />
-                </div>
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold">
+              Dia {current} de {total}
+              {isDone(current) && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[0.65rem] tracking-wider text-success">
+                  <Check className="h-3 w-3" /> Feito
+                </span>
               )}
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => toggle(d)}
-                  aria-label={ok ? "Desmarcar dia" : "Marcar dia como feito"}
-                  className="shrink-0"
-                >
-                  {ok ? (
-                    <CheckCircle2 className="h-7 w-7 text-success" />
-                  ) : (
-                    <Circle className="h-7 w-7 text-muted-foreground" />
-                  )}
-                </button>
-                <Link
-                  to="/biblia"
-                  search={{ b: book ?? ROMANOS, c: ch, v }}
-                  className="flex min-w-0 flex-1 items-center gap-2"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-bold uppercase text-gold">
-                      Dia {d} · {ref}
-                    </span>
-                    <span className="block text-sm font-medium uppercase text-foreground">
-                      {tema}
-                    </span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </Link>
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelected(current + 1)}
+              disabled={current >= total}
+              aria-label="Próximo dia"
+              className={navButton}
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </header>
+          <div className="p-4">
+            {day.video && (
+              <div className="mb-4">
+                <AnyVideoPlayer
+                  key={`${current}-${day.video}`}
+                  url={day.video}
+                  title={`Dia ${current} · ${day.tema || day.ref}`}
+                />
               </div>
-            </li>
-          );
-        })}
-      </ul>
+            )}
+            <p className="text-sm font-bold uppercase text-gold">{day.ref}</p>
+            <h2 className="mt-1 font-display text-2xl uppercase leading-tight text-foreground">
+              {day.tema}
+            </h2>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Link
+                to="/biblia"
+                search={{ b: day.book ?? ROMANOS, c: day.chapter, v: day.verse }}
+                className={`${actionButton} border border-border bg-secondary text-foreground`}
+              >
+                <BookOpen className="h-4 w-4" /> Ler passagem
+              </Link>
+              {isDone(current) ? (
+                <button
+                  type="button"
+                  onClick={undo}
+                  className={`${actionButton} border border-border text-muted-foreground`}
+                >
+                  <RotateCcw className="h-4 w-4" /> Desmarcar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={markDone}
+                  className={`${actionButton} bg-primary font-bold text-primary-foreground`}
+                >
+                  <Check className="h-4 w-4" /> Marcar como feito
+                </button>
+              )}
+            </div>
+          </div>
+        </article>
+      )}
+
+      <section className="mt-6" aria-label="Todos os dias">
+        <h3 className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          Todos os dias
+        </h3>
+        <ol className="flex flex-wrap gap-2">
+          {DAYS.map((d, i) => {
+            const n = i + 1;
+            const ok = isDone(n);
+            const active = n === current;
+            return (
+              <li key={n}>
+                <button
+                  type="button"
+                  onClick={() => show(n)}
+                  aria-label={`Dia ${n}: ${d.tema || d.ref}${ok ? " (feito)" : ""}`}
+                  aria-current={active ? "step" : undefined}
+                  className={`flex h-11 w-11 items-center justify-center rounded-full border text-sm font-bold transition-colors ${
+                    ok
+                      ? "border-success bg-success/15 text-success"
+                      : "border-border bg-card text-muted-foreground"
+                  } ${active ? "ring-2 ring-gold ring-offset-2 ring-offset-background" : ""}`}
+                >
+                  {ok ? <Check className="h-4 w-4" /> : n}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
       <p className="mt-6 text-center text-xs font-bold uppercase tracking-[0.25em] text-gold">
         {tx("pecado_footer")}
       </p>
