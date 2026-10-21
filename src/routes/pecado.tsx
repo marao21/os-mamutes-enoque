@@ -1,10 +1,9 @@
 import { usePecadoDays, useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, Circle, ChevronRight, PlayCircle } from "lucide-react";
+import { CheckCircle2, Circle, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Page } from "@/components/Shell";
-import { VideoDialog } from "@/components/VideoPlayer";
-import { youtubeId } from "@/lib/content";
+import { AnyVideoPlayer } from "@/components/VideoPlayer";
 
 export const Route = createFileRoute("/pecado")({
   head: () => ({
@@ -71,35 +70,41 @@ function Pecado() {
           return (
             <li
               key={d}
-              className={`flex items-center gap-3 rounded-xl border bg-card p-3 ${ok ? "border-success" : "border-border"}`}
+              className={`rounded-xl border bg-card p-3 ${ok ? "border-success" : "border-border"}`}
             >
-              <button
-                onClick={() => toggle(d)}
-                aria-label={ok ? "Desmarcar dia" : "Marcar dia como feito"}
-                className="shrink-0"
-              >
-                {ok ? (
-                  <CheckCircle2 className="h-7 w-7 text-success" />
-                ) : (
-                  <Circle className="h-7 w-7 text-muted-foreground" />
-                )}
-              </button>
-              <Link
-                to="/biblia"
-                search={{ b: book ?? ROMANOS, c: ch, v }}
-                className="flex min-w-0 flex-1 items-center gap-2"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold uppercase text-gold">
-                    Dia {d} · {ref}
+              {video && (
+                <div className="mb-3">
+                  <AnyVideoPlayer url={video} title={`Dia ${d} · ${tema || ref}`} />
+                </div>
+              )}
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => toggle(d)}
+                  aria-label={ok ? "Desmarcar dia" : "Marcar dia como feito"}
+                  className="shrink-0"
+                >
+                  {ok ? (
+                    <CheckCircle2 className="h-7 w-7 text-success" />
+                  ) : (
+                    <Circle className="h-7 w-7 text-muted-foreground" />
+                  )}
+                </button>
+                <Link
+                  to="/biblia"
+                  search={{ b: book ?? ROMANOS, c: ch, v }}
+                  className="flex min-w-0 flex-1 items-center gap-2"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-bold uppercase text-gold">
+                      Dia {d} · {ref}
+                    </span>
+                    <span className="block text-sm font-medium uppercase text-foreground">
+                      {tema}
+                    </span>
                   </span>
-                  <span className="block text-sm font-medium uppercase text-foreground">
-                    {tema}
-                  </span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
-              {video && <DayVideo url={video} title={`Dia ${d} · ${tema || ref}`} />}
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </div>
             </li>
           );
         })}
@@ -108,41 +113,5 @@ function Pecado() {
         {tx("pecado_footer")}
       </p>
     </Page>
-  );
-}
-
-const videoButton =
-  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold text-gold hover:bg-gold/10";
-
-/** YouTube links play inside the app; any other link opens in a new tab. */
-function DayVideo({ url, title }: { url: string; title: string }) {
-  const [open, setOpen] = useState(false);
-  const id = youtubeId(url);
-  if (!id)
-    return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Assistir vídeo: ${title}`}
-        title="Assistir vídeo"
-        className={videoButton}
-      >
-        <PlayCircle className="h-5 w-5" />
-      </a>
-    );
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={`Assistir vídeo: ${title}`}
-        title="Assistir vídeo"
-        className={videoButton}
-      >
-        <PlayCircle className="h-5 w-5" />
-      </button>
-      <VideoDialog videoId={id} title={title} open={open} onOpenChange={setOpen} />
-    </>
   );
 }

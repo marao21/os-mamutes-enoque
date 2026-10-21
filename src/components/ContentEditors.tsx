@@ -113,8 +113,8 @@ export function PecadoEditor() {
             <b>Tema</b>: o título curto do dia (ex.: <i>Paz para dormir</i>).
           </li>
           <li>
-            <b>Vídeo</b> (opcional): link do YouTube ou de outro site. Aparece um botão de vídeo no
-            dia.
+            <b>Vídeo</b> (opcional): link do YouTube, Instagram, Vimeo, Google Drive, Facebook,
+            TikTok ou arquivo mp4. Aparece em cima do dia e toca dentro do app.
           </li>
         </ul>
       </div>
