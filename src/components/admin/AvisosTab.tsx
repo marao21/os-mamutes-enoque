@@ -192,11 +192,26 @@ export function AvisosTab() {
       </Box>
       <Box title={`Avisos (${rows.length})`}>
         {rows.length === 0 && <p className="text-sm text-muted-foreground">Nenhum aviso ainda.</p>}
+        {rows.length > 0 && (
+          <p className="mb-3 text-xs text-muted-foreground">
+            Só o aviso publicado mais novo aparece no popup da Home. Os outros continuam na aba
+            Avisos.
+          </p>
+        )}
         {rows.map((a) => (
           <Row
             key={a.id}
             title={a.title}
-            sub={[a.body, a.link_url ? `Link: ${a.link_url}` : "", a.image_url ? "Imagem" : ""]
+            sub={[
+              !a.published
+                ? ""
+                : a.id === rows.find((r) => r.published)?.id
+                  ? "No popup da Home"
+                  : "Só na aba Avisos",
+              a.body,
+              a.link_url ? `Link: ${a.link_url}` : "",
+              a.image_url ? "Imagem" : "",
+            ]
               .filter(Boolean)
               .join(" · ")}
             published={a.published}

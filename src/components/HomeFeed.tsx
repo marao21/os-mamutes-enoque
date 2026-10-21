@@ -19,7 +19,9 @@ function sig(a: Announcement) {
 }
 
 export function Avisos() {
-  const avisos = usePublished<Announcement>("announcements", "created_at", false);
+  const published = usePublished<Announcement>("announcements", "created_at", false);
+  // Only the newest notice pops up; older ones stay in the Avisos tab.
+  const avisos = published.slice(0, 1);
   const [closed, setClosed] = useState<string[] | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
