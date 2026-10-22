@@ -552,7 +552,11 @@ function AiVoiceCard({ onChoose }: { onChoose: (uri: string) => void }) {
       setDownloaded(true);
       onChoose(AI_VOICE.uri);
     } catch {
-      setFailed(true);
+      // The model may be saved even if a later step failed: trust what is stored.
+      if (await aiVoiceDownloaded()) {
+        setDownloaded(true);
+        onChoose(AI_VOICE.uri);
+      } else setFailed(true);
     } finally {
       setProgress(null);
     }

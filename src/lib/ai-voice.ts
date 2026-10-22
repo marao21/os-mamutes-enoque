@@ -112,7 +112,9 @@ export async function downloadAiVoice(onProgress: (fraction: number) => void) {
   await call("download", undefined, (p) => {
     if (p.total) onProgress(Math.min(0.95, (p.loaded / p.total) * 0.95));
   });
-  await synthesizeAi("Pronto.");
+  // Warming the engine up saves its files for offline use; if it hiccups (e.g. the app is
+  // updating at that moment) the voice is still downloaded and warms up on first use.
+  await synthesizeAi("Pronto.").catch(() => {});
   onProgress(1);
 }
 
