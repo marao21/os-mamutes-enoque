@@ -27,7 +27,7 @@ export const Route = createFileRoute("/hinos")({
 });
 
 function Hinos() {
-  const { h = "harpa", n } = Route.useSearch();
+  const { h = "cantor", n } = Route.useSearch();
   const { data: hymns, status } = useHymnal(h);
   const [query, setQuery] = useState("");
   const textSize = useReadingSize();
@@ -90,13 +90,16 @@ function Hinos() {
             <div className="space-y-5 px-5 py-5" style={{ fontSize: `${textSize.scale}rem` }}>
               {hymn.s.map((stanza, i) => (
                 <div key={i}>
-                  <div className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2">
-                    <span className="pt-1 text-sm font-bold text-primary">{i + 1}</span>
+                  <p className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">
+                    Estrofe {i + 1}
+                  </p>
+                  <div>
                     <p className="whitespace-pre-line font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">
                       {stanza}
                     </p>
                   </div>
-                  {i === 0 && hymn.c && (
+                  {/* The chorus is sung after every stanza. */}
+                  {hymn.c && (
                     <div className="mt-5 rounded-xl border-l-4 border-gold bg-gold/10 px-4 py-3">
                       <p className="mb-1 text-xs font-bold uppercase tracking-widest text-gold">
                         Coro
@@ -108,6 +111,11 @@ function Hinos() {
                   )}
                 </div>
               ))}
+              {hymn.a && (
+                <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+                  {hymn.a}
+                </p>
+              )}
             </div>
           </article>
           <div className="mt-4 flex justify-between">

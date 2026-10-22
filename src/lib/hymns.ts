@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
-/** Stanzas keep their line breaks; `c` is the chorus, shown after the first stanza. */
-export type Hymn = { n: string; t: string; s: string[]; c?: string };
+/** Stanzas keep their line breaks; `c` is the chorus, sung after every stanza; `a` credits. */
+export type Hymn = { n: string; t: string; s: string[]; c?: string; a?: string };
 
 export const HYMNALS = [
-  { id: "harpa", label: "Harpa Cristã" },
   { id: "cantor", label: "Cantor Cristão" },
+  { id: "harpa", label: "Harpa Cristã" },
   { id: "coletanea", label: "Coletânea" },
 ] as const;
 export type HymnalId = (typeof HYMNALS)[number]["id"];

@@ -7,7 +7,17 @@ const CONTENT_CACHE = "os-mamutes-content-v1";
 // Last copy of Supabase data (avisos, textos, devocionais…) and images, used only offline.
 const DATA_CACHE = "os-mamutes-data-v1";
 const IMAGE_CACHE = "os-mamutes-images-v1";
-const OWN_CACHES = [SHELL_CACHE, ASSET_CACHE, PAGE_CACHE, CONTENT_CACHE, DATA_CACHE, IMAGE_CACHE];
+// Hymnals live apart from the Bibles so they can be refreshed without re-downloading Bibles.
+const HYMN_CACHE = "os-mamutes-hinos-v2";
+const OWN_CACHES = [
+  SHELL_CACHE,
+  ASSET_CACHE,
+  PAGE_CACHE,
+  CONTENT_CACHE,
+  HYMN_CACHE,
+  DATA_CACHE,
+  IMAGE_CACHE,
+];
 // Ready right after install; the other translations are cached by the page in the background.
 const CONTENT_PRECACHE = [
   "/bible/nvi.json",
@@ -40,10 +50,10 @@ self.addEventListener("install", (event) => {
         }),
       );
 
-      const content = await caches.open(CONTENT_CACHE);
       await Promise.all(
         CONTENT_PRECACHE.map(async (url) => {
           try {
+            const content = await caches.open(cacheFor(url));
             if (await content.match(url)) return;
             const response = await fetch(url, { cache: "reload" });
             if (response.ok) await content.put(url, response);
@@ -161,7 +171,7 @@ self.addEventListener("fetch", (event) => {
   ) {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(CONTENT_CACHE);
+        const cache = await caches.open(cacheFor(url.pathname));
         const cached = await cache.match(url.pathname);
         if (cached) return cached;
         try {
@@ -249,4 +259,8 @@ function fetchWithTimeout(request, ms) {
       },
     );
   });
+}
+
+function cacheFor(path) {
+  return path.startsWith("/hinos/") ? HYMN_CACHE : CONTENT_CACHE;
 }
