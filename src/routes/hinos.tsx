@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Music, Search } from "lucide-react";
 import { Page } from "@/components/Shell";
 import { TextSizeControl, useReadingSize } from "@/components/TextSize";
+import { ReadAloud } from "@/components/ReadAloud";
 import { HYMNALS, isHymnalId, normalizeSearch, useHymnal, type HymnalId } from "@/lib/hymns";
 
 export const Route = createFileRoute("/hinos")({
@@ -31,6 +32,8 @@ function Hinos() {
   const { data: hymns, status } = useHymnal(h);
   const [query, setQuery] = useState("");
   const textSize = useReadingSize();
+  // Item being read aloud: 0 is the title, then stanza and chorus alternate.
+  const [speaking, setSpeaking] = useState<number | null>(null);
 
   const filtered = useMemo(() => {
     const q = normalizeSearch(query);
@@ -83,34 +86,58 @@ function Hinos() {
               <h2 className="mt-1 font-display text-3xl uppercase leading-tight text-primary">
                 {hymn.t}
               </h2>
-              <div className="mt-3 flex justify-end">
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                <ReadAloud
+                  id={`hino:${h}:${hymn.n}`}
+                  label="Ouvir"
+                  items={[
+                    `${hymn.t}.`,
+                    ...hymn.s.flatMap((stanza) => (hymn.c ? [stanza, hymn.c] : [stanza])),
+                  ]}
+                  describe={(i) => {
+                    if (i === 0) return hymn.t;
+                    const per = hymn.c ? 2 : 1;
+                    const stanza = Math.floor((i - 1) / per) + 1;
+                    return hymn.c && (i - 1) % 2 === 1
+                      ? `Coro (após a estrofe ${stanza})`
+                      : `Estrofe ${stanza}`;
+                  }}
+                  onItem={setSpeaking}
+                />
                 <TextSizeControl size={textSize} />
               </div>
             </header>
             <div className="space-y-5 px-5 py-5" style={{ fontSize: `${textSize.scale}rem` }}>
-              {hymn.s.map((stanza, i) => (
-                <div key={i}>
-                  <p className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">
-                    Estrofe {i + 1}
-                  </p>
-                  <div>
-                    <p className="whitespace-pre-line font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">
-                      {stanza}
+              {hymn.s.map((stanza, i) => {
+                const per = hymn.c ? 2 : 1;
+                const stanzaItem = 1 + i * per;
+                const reading = "rounded-xl bg-primary/10 ring-1 ring-primary/40";
+                return (
+                  <div key={i}>
+                    <p className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">
+                      Estrofe {i + 1}
                     </p>
-                  </div>
-                  {/* The chorus is sung after every stanza. */}
-                  {hymn.c && (
-                    <div className="mt-5 rounded-xl border-l-4 border-gold bg-gold/10 px-4 py-3">
-                      <p className="mb-1 text-xs font-bold uppercase tracking-widest text-gold">
-                        Coro
-                      </p>
-                      <p className="whitespace-pre-line font-serif-read text-[1.25em] italic leading-[1.6] text-foreground [overflow-wrap:anywhere]">
-                        {hymn.c}
+                    <div className={speaking === stanzaItem ? `${reading} -mx-2 px-2 py-1` : ""}>
+                      <p className="whitespace-pre-line font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">
+                        {stanza}
                       </p>
                     </div>
-                  )}
-                </div>
-              ))}
+                    {/* The chorus is sung after every stanza. */}
+                    {hymn.c && (
+                      <div
+                        className={`mt-5 rounded-xl border-l-4 border-gold bg-gold/10 px-4 py-3 ${speaking === stanzaItem + 1 ? "ring-1 ring-primary/60" : ""}`}
+                      >
+                        <p className="mb-1 text-xs font-bold uppercase tracking-widest text-gold">
+                          Coro
+                        </p>
+                        <p className="whitespace-pre-line font-serif-read text-[1.25em] italic leading-[1.6] text-foreground [overflow-wrap:anywhere]">
+                          {hymn.c}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
               {hymn.a && (
                 <p className="border-t border-border pt-3 text-xs text-muted-foreground">
                   {hymn.a}

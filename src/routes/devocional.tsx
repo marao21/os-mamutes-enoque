@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Page } from "@/components/Shell";
+import { ReadAloud } from "@/components/ReadAloud";
 import { getDevotionalForDay, TOTAL_DAYS } from "@/lib/devotionals";
 import { useDevotionalOverride } from "@/lib/content";
 
@@ -91,6 +92,19 @@ function Devocional() {
       </p>
 
       <article className="rounded-2xl border border-border bg-card p-5">
+        <div className="mb-3 flex justify-end">
+          <ReadAloud
+            id={`devocional:${day}`}
+            label="Ouvir devocional"
+            items={[
+              `${d.title}.`,
+              `${d.verse} ${d.ref}.`,
+              ...d.body,
+              ...(d.quote ? [`${d.quote} ${d.quoteAuthor ?? ""}`] : []),
+            ]}
+            describe={(i) => (i === 0 ? d.title : `Diário da Expedição · parte ${i + 1}`)}
+          />
+        </div>
         <h2 className="font-display text-3xl leading-tight text-foreground">{d.title}</h2>
 
         <p className="mt-4 leading-relaxed text-muted-foreground">{d.verse}</p>

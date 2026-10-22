@@ -1,0 +1,251 @@
+import { useEffect, useState } from "react";
+
+/**
+ * Read-aloud with the phone's own text-to-speech voices (Web Speech API): free, no account,
+ * and offline with the voices installed on the device (Google on Android, Apple on iPhone).
+ * One reading at a time for the whole app; each item (verse, stanza, paragraph) is spoken
+ * separately so the screen can highlight it and Chrome does not cut long texts.
+ */
+
+export type SpeechVoice = {
+  uri: string;
+  name: string;
+  lang: string;
+  offline: boolean;
+  natural: boolean;
+};
+export type SpeechStatus = "idle" | "playing" | "paused";
+
+const VOICE_KEY = "mamutes-voice";
+const RATE_KEY = "mamutes-voice-rate";
+export const SPEECH_RATES = [0.75, 1, 1.25, 1.5];
+const NATURAL = /natural|neural|online|enhanced|aprimorad|premium|wavenet|studio/i;
+// Long items are split near this size; some engines stop speaking after ~15 seconds.
+const CHUNK = 220;
+
+type Chunk = { text: string; item: number };
+type Run = {
+  owner: string;
+  chunks: Chunk[];
+  pos: number;
+  onItem?: ((item: number) => void) | undefined;
+  onEnd?: (() => void) | undefined;
+};
+
+const state = {
+  status: "idle" as SpeechStatus,
+  owner: null as string | null,
+  item: -1,
+  voiceUri: "",
+  rate: 1,
+  voices: [] as SpeechVoice[],
+};
+let run: Run | null = null;
+let token = 0; // ignores callbacks from utterances that were cancelled
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+export const speechSupported = () =>
+  typeof window !== "undefined" &&
+  "speechSynthesis" in window &&
+  "SpeechSynthesisUtterance" in window;
+
+function loadVoices() {
+  if (!speechSupported()) return;
+  state.voices = window.speechSynthesis
+    .getVoices()
+    .filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("pt"))
+    .map((v) => ({
+      uri: v.voiceURI,
+      name: v.name,
+      lang: v.lang,
+      offline: v.localService,
+      natural: NATURAL.test(v.name),
+    }))
+    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+  emit();
+}
+
+function score(v: SpeechVoice) {
+  return (/pt[-_]br/i.test(v.lang) ? 100 : 0) + (v.natural ? 50 : 0) + (v.offline ? 5 : 0);
+}
+
+if (speechSupported()) {
+  try {
+    state.voiceUri = localStorage.getItem(VOICE_KEY) ?? "";
+    const rate = Number(localStorage.getItem(RATE_KEY));
+    if (SPEECH_RATES.includes(rate)) state.rate = rate;
+  } catch {
+    /* Defaults are fine. */
+  }
+  loadVoices();
+  window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+}
+
+/** Splits text into pieces short enough to be spoken reliably, at sentence breaks. */
+export function splitForSpeech(text: string, max = CHUNK): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  if (clean.length <= max) return [clean];
+  const parts: string[] = [];
+  let current = "";
+  for (const sentence of clean.match(/[^.!?;:]+[.!?;:]*\s*/g) ?? [clean]) {
+    if (current && (current + sentence).length > max) {
+      parts.push(current.trim());
+      current = "";
+    }
+    if (sentence.length > max) {
+      for (const piece of sentence.match(new RegExp(`.{1,${max}}(\\s|$)`, "g")) ?? [sentence])
+        parts.push(piece.trim());
+    } else current += sentence;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts.filter(Boolean);
+}
+
+function chosenVoice() {
+  const all = window.speechSynthesis.getVoices();
+  return (
+    all.find((v) => v.voiceURI === state.voiceUri) ??
+    all.find((v) => v.voiceURI === state.voices[0]?.uri) ??
+    null
+  );
+}
+
+function speakCurrent() {
+  if (!run) return;
+  const chunk = run.chunks[run.pos];
+  if (!chunk) {
+    const done = run.onEnd;
+    stopSpeech();
+    done?.();
+    return;
+  }
+  if (chunk.item !== state.item) {
+    state.item = chunk.item;
+    run.onItem?.(chunk.item);
+    emit();
+  }
+  const mine = ++token;
+  const u = new SpeechSynthesisUtterance(chunk.text);
+  const voice = chosenVoice();
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang ?? "pt-BR";
+  u.rate = state.rate;
+  u.onend = () => {
+    if (mine !== token || !run) return;
+    run.pos += 1;
+    speakCurrent();
+  };
+  u.onerror = (e) => {
+    if (mine !== token || !run) return;
+    if (e.error === "interrupted" || e.error === "canceled") return;
+    run.pos += 1; // skip what could not be spoken instead of stopping everything
+    speakCurrent();
+  };
+  window.speechSynthesis.speak(u);
+}
+
+export function startSpeech(
+  owner: string,
+  items: string[],
+  from = 0,
+  callbacks: { onItem?: (item: number) => void; onEnd?: () => void } = {},
+) {
+  if (!speechSupported()) return;
+  token++;
+  window.speechSynthesis.cancel();
+  const chunks = items.flatMap((text, item) =>
+    splitForSpeech(text).map((t) => ({ text: t, item })),
+  );
+  const startPos = Math.max(
+    0,
+    chunks.findIndex((c) => c.item >= from),
+  );
+  run = { owner, chunks, pos: startPos, onItem: callbacks.onItem, onEnd: callbacks.onEnd };
+  state.status = "playing";
+  state.owner = owner;
+  state.item = -1;
+  emit();
+  speakCurrent();
+}
+
+// Pausing cancels and restarts the current piece: speechSynthesis.pause() is unreliable on Android.
+export function pauseSpeech() {
+  if (state.status !== "playing") return;
+  token++;
+  window.speechSynthesis.cancel();
+  state.status = "paused";
+  emit();
+}
+
+export function resumeSpeech() {
+  if (state.status !== "paused" || !run) return;
+  state.status = "playing";
+  emit();
+  speakCurrent();
+}
+
+export function stopSpeech(owner?: string) {
+  if (owner && state.owner !== owner) return;
+  token++;
+  if (speechSupported()) window.speechSynthesis.cancel();
+  run = null;
+  state.status = "idle";
+  state.owner = null;
+  state.item = -1;
+  emit();
+}
+
+export function setSpeechVoice(uri: string) {
+  state.voiceUri = uri;
+  try {
+    localStorage.setItem(VOICE_KEY, uri);
+  } catch {
+    /* Keeps the choice for this visit. */
+  }
+  emit();
+  if (state.status === "playing") restartCurrent();
+}
+
+export function setSpeechRate(rate: number) {
+  state.rate = rate;
+  try {
+    localStorage.setItem(RATE_KEY, String(rate));
+  } catch {
+    /* Keeps the choice for this visit. */
+  }
+  emit();
+  if (state.status === "playing") restartCurrent();
+}
+
+function restartCurrent() {
+  token++;
+  window.speechSynthesis.cancel();
+  speakCurrent();
+}
+
+/** Plays a short sample with a voice so people can compare. */
+export function previewVoice(uri: string) {
+  if (!speechSupported()) return;
+  stopSpeech();
+  const voice = window.speechSynthesis.getVoices().find((v) => v.voiceURI === uri);
+  const u = new SpeechSynthesisUtterance("No princípio, Deus criou os céus e a terra.");
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang ?? "pt-BR";
+  u.rate = state.rate;
+  window.speechSynthesis.speak(u);
+}
+
+export function useSpeech() {
+  const [, rerender] = useState(0);
+  const [supported, setSupported] = useState(false);
+  useEffect(() => {
+    setSupported(speechSupported());
+    const update = () => rerender((n) => n + 1);
+    listeners.add(update);
+    return () => void listeners.delete(update);
+  }, []);
+  const voice = state.voices.find((v) => v.uri === state.voiceUri) ?? state.voices[0];
+  return { ...state, voice, supported };
+}

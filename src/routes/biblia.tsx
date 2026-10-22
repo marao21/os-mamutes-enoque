@@ -5,6 +5,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Shell";
 import { TextSizeControl, useReadingSize } from "@/components/TextSize";
+import { ReadAloud } from "@/components/ReadAloud";
 import {
   BOOKS,
   DEFAULT_VERSION,
@@ -101,6 +102,11 @@ function Biblia() {
   const [version, setVersion] = useState(savedReading?.version ?? DEFAULT_VERSION);
   const [loadedVersion, setLoadedVersion] = useState(savedReading?.version ?? DEFAULT_VERSION);
   const [verses, setVerses] = useState<Verse[]>([]);
+  // Which chapter the verses on screen belong to (they arrive after the selectors change).
+  const [loadedKey, setLoadedKey] = useState("");
+  const [speakingVerse, setSpeakingVerse] = useState<number | null>(null);
+  // Chapter whose reading just ended: once the next chapter's verses arrive, keep reading.
+  const [continueAfter, setContinueAfter] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [loadError, setLoadError] = useState("");
   const [downloadDialog, setDownloadDialog] = useState<DownloadDialogState | null>(null);
@@ -222,6 +228,7 @@ function Biblia() {
         if (alive) {
           setVerses(v);
           setLoadedVersion(version);
+          setLoadedKey(`${version}:${bookIdx}:${chapter}`);
           setStatus("ok");
         }
       })
@@ -243,6 +250,7 @@ function Biblia() {
                 if (!alive) return;
                 setVerses(cachedVerses);
                 setLoadedVersion(candidate.id);
+                setLoadedKey(`${candidate.id}:${bookIdx}:${chapter}`);
                 setStatus("ok");
                 return;
               } catch {
@@ -596,7 +604,40 @@ function Biblia() {
             ) : (
               <span />
             )}
-            <TextSizeControl size={textSize} />
+            <div className="flex flex-wrap items-center gap-2">
+              {status === "ok" && loadedKey && (
+                <ReadAloud
+                  id={`biblia:${loadedKey}`}
+                  label="Ouvir"
+                  items={[`${book.pt}, capítulo ${chapter}.`, ...verses.map((v) => v.text)]}
+                  from={selectedVerse > 1 ? selectedVerse : 0}
+                  describe={(i) =>
+                    i === 0
+                      ? `${book.pt} ${chapter}`
+                      : `${book.pt} ${chapter} · versículo ${verses[i - 1]?.verse ?? i} de ${verses.length}`
+                  }
+                  onItem={(i) => {
+                    const verse = i ? (verses[i - 1]?.verse ?? null) : null;
+                    setSpeakingVerse(verse);
+                    if (verse)
+                      document
+                        .getElementById(`vers-${verse}`)
+                        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                  onEnd={() => {
+                    const lastChapter = bookIdx === BOOKS.length - 1 && chapter === book.ch;
+                    // In a plan, stop after the day's last chapter instead of starting tomorrow's.
+                    const endOfDay = today && pos === today.refs.length - 1;
+                    if (lastChapter || endOfDay) return;
+                    setContinueAfter(loadedKey);
+                    next();
+                  }}
+                  autoPlay={continueAfter !== null && loadedKey !== continueAfter}
+                  onAutoPlayed={() => setContinueAfter(null)}
+                />
+              )}
+              <TextSizeControl size={textSize} />
+            </div>
           </div>
         </header>
         {status === "loading" && <p className="text-muted-foreground">Carregando…</p>}
@@ -611,7 +652,7 @@ function Biblia() {
               <p
                 key={v.verse}
                 id={`vers-${v.verse}`}
-                className={`grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-b border-border/50 py-3 last:border-b-0 ${selectedVerse === v.verse ? "rounded-lg bg-gold/15 px-2" : ""}`}
+                className={`grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-b border-border/50 py-3 last:border-b-0 ${speakingVerse === v.verse ? "rounded-lg bg-primary/15 px-2 ring-1 ring-primary/40" : selectedVerse === v.verse ? "rounded-lg bg-gold/15 px-2" : ""}`}
               >
                 <span className="pt-1 text-sm font-bold leading-none text-primary">{v.verse}</span>
                 <span className="font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">

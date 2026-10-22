@@ -5,6 +5,7 @@ import { Page } from "@/components/Shell";
 import { useManual } from "@/lib/manual";
 import { youtubeId } from "@/lib/content";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { ReadAloud } from "@/components/ReadAloud";
 
 export const Route = createFileRoute("/manual")({
   head: () => ({
@@ -71,6 +72,12 @@ function ManualPage() {
                   <VideoPlayer videoId={youtubeId(s.video) ?? ""} title={s.title} />
                 )}
                 {s.audio && <audio controls src={s.audio} className="w-full" />}
+                <ReadAloud
+                  id={`manual:${s.id}`}
+                  label="Ouvir este capítulo"
+                  items={[`${s.title}.`, ...s.body.split(/\n\s*\n/)]}
+                  describe={() => s.title}
+                />
                 {s.body.split(/\n\s*\n/).map((p, i) => (
                   <p key={i} className="whitespace-pre-line">
                     {p}
