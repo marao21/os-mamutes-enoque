@@ -93,6 +93,17 @@ describe("read aloud", () => {
     expect(spoken.map((u) => u.text)).toEqual(["A.", "A."]);
   });
 
+  it("describes voices in plain words, like Bible apps do", async () => {
+    const speech = await loadSpeech();
+    const { result } = await import("@testing-library/react").then(({ renderHook }) =>
+      renderHook(() => speech.useSpeech()),
+    );
+    const byUri = (uri: string) => result.current.voices.find((v) => v.uri === uri)!;
+    expect(speech.describeVoice(byUri("br-net"))).toBe("Google · Internet · Alta definição");
+    expect(speech.describeVoice(byUri("br-nat"))).toBe("Celular · Internet · Alta definição");
+    expect(speech.describeVoice(byUri("br-off"))).toBe("Celular · Offline no aparelho");
+  });
+
   it("splits long paragraphs at sentence breaks", async () => {
     const speech = await loadSpeech();
     const text = "Primeira frase bem longa. ".repeat(20);

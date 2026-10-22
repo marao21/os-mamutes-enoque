@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Pause, Play, Square, Volume2, Wifi, WifiOff } from "lucide-react";
+import { Check, Download, Mic, Pause, Play, Square, Volume2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   SPEECH_RATES,
+  describeVoice,
   pauseSpeech,
   previewVoice,
   resumeSpeech,
@@ -12,9 +13,21 @@ import {
   stopSpeech,
   useSpeech,
 } from "@/lib/speech";
+import { isIOSDevice } from "@/lib/install";
+
+/** Google's free voice app on the Play Store (it installs Portuguese voices on Android). */
+const GOOGLE_VOICE_APP = "https://play.google.com/store/apps/details?id=com.google.android.tts";
+
+const RATE_LABELS: Record<number, string> = {
+  0.75: "Devagar",
+  1: "Normal",
+  1.25: "Rápido",
+  1.5: "Bem rápido",
+};
 
 /**
- * "Ouvir" button for a text made of items (verses, stanzas, paragraphs). While reading, a bar
+ * "Ouvir" and "Voz" buttons for a text made of items (verses, stanzas, paragraphs). The app
+ * picks the best voice by itself; "Voz" opens a simple list to change it. While reading, a bar
  * fixed at the bottom of the screen controls it, so it stays reachable while scrolling.
  */
 export function ReadAloud({
@@ -75,23 +88,30 @@ export function ReadAloud({
 
   if (!speech.supported || !items.length) return null;
 
-  const nextRate = () => {
-    const i = SPEECH_RATES.indexOf(speech.rate);
-    setSpeechRate(SPEECH_RATES[(i + 1) % SPEECH_RATES.length]!);
-  };
+  const noVoice = speech.voicesChecked && speech.voices.length === 0;
   const barButton =
-    "flex h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-bold transition-colors";
+    "flex h-12 min-w-12 items-center justify-center rounded-xl px-3 text-sm font-bold transition-colors";
 
   return (
     <>
       {!active && (
-        <button
-          type="button"
-          onClick={() => start()}
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground hover:border-primary"
-        >
-          <Volume2 className="h-4 w-4 text-primary" /> {label}
-        </button>
+        <div className="inline-flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => (noVoice ? setVoicesOpen(true) : start())}
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow"
+          >
+            <Volume2 className="h-5 w-5" /> {label}
+          </button>
+          <button
+            type="button"
+            onClick={() => setVoicesOpen(true)}
+            aria-label="Escolher a voz da leitura"
+            className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
+          >
+            <Mic className="h-4 w-4 text-primary" /> Voz
+          </button>
+        </div>
       )}
 
       {active && (
@@ -102,7 +122,7 @@ export function ReadAloud({
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}
         >
           <p
-            className="truncate px-2 pb-1.5 text-center text-xs text-muted-foreground"
+            className="truncate px-2 pb-1.5 text-center text-sm text-muted-foreground"
             aria-live="polite"
           >
             {speech.status === "paused" ? "Pausado · " : "Lendo · "}
@@ -113,8 +133,7 @@ export function ReadAloud({
               <button
                 type="button"
                 onClick={pauseSpeech}
-                aria-label="Pausar"
-                className={`${barButton} flex-1 bg-primary text-primary-foreground`}
+                className={`${barButton} flex-1 bg-primary text-base text-primary-foreground`}
               >
                 <Pause className="h-5 w-5" /> <span className="ml-1.5">Pausar</span>
               </button>
@@ -122,35 +141,26 @@ export function ReadAloud({
               <button
                 type="button"
                 onClick={resumeSpeech}
-                aria-label="Continuar"
-                className={`${barButton} flex-1 bg-primary text-primary-foreground`}
+                className={`${barButton} flex-1 bg-primary text-base text-primary-foreground`}
               >
                 <Play className="h-5 w-5" /> <span className="ml-1.5">Continuar</span>
               </button>
             )}
             <button
               type="button"
-              onClick={nextRate}
-              aria-label={`Velocidade ${speech.rate}x`}
-              className={`${barButton} border border-border text-foreground`}
-            >
-              {String(speech.rate).replace(".", ",")}x
-            </button>
-            <button
-              type="button"
               onClick={() => setVoicesOpen(true)}
-              aria-label="Escolher voz"
+              aria-label="Escolher voz e velocidade"
               className={`${barButton} border border-border text-foreground`}
             >
-              <Volume2 className="h-5 w-5" />
+              <Mic className="h-5 w-5" /> <span className="ml-1">Voz</span>
             </button>
             <button
               type="button"
               onClick={() => stopSpeech(id)}
-              aria-label="Parar"
+              aria-label="Parar a leitura"
               className={`${barButton} border border-border text-foreground`}
             >
-              <Square className="h-4 w-4" />
+              <Square className="h-4 w-4" /> <span className="ml-1">Parar</span>
             </button>
           </div>
         </div>
@@ -169,85 +179,139 @@ function VoicePicker({
   onOpenChange: (o: boolean) => void;
 }) {
   const speech = useSpeech();
+  const reading = speech.status !== "idle";
+  const choose = (uri: string) => {
+    setSpeechVoice(uri);
+    // While a text is being read it simply continues with the new voice.
+    if (!reading) previewVoice(uri);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[85vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl p-4"
+        className="flex max-h-[90vh] w-[calc(100%-1.5rem)] max-w-md flex-col gap-3 overflow-hidden rounded-2xl p-4"
       >
-        <DialogTitle className="font-display text-xl uppercase">Voz da leitura</DialogTitle>
-        <p className="text-xs text-muted-foreground">
-          Vozes do seu aparelho. As marcadas como <b>Offline</b> funcionam sem internet. Toque para
-          escolher.
-        </p>
+        <DialogTitle className="flex items-center gap-2 font-display text-2xl uppercase">
+          <Mic className="h-6 w-6 text-primary" /> Vozes do narrador
+        </DialogTitle>
+
         {speech.voices.length === 0 ? (
-          <p className="rounded-xl border border-border p-3 text-sm text-muted-foreground">
-            Nenhuma voz em português foi encontrada. No Android, instale em{" "}
-            <b>Configurações → Acessibilidade → Saída de texto para voz → Instalar dados de voz</b>.
-            No iPhone, em <b>Ajustes → Acessibilidade → Conteúdo Falado → Vozes</b>.
-          </p>
+          speech.voicesChecked ? (
+            <NoVoice />
+          ) : (
+            <p className="text-base text-muted-foreground">Procurando as vozes do aparelho…</p>
+          )
         ) : (
-          <ul className="space-y-1.5">
-            {speech.voices.map((v) => {
-              const chosen = v.uri === speech.voice?.uri;
-              return (
-                <li key={v.uri}>
+          <>
+            <p className="text-sm text-muted-foreground">
+              Toque numa voz para ouvir como ela fala. A escolhida fica marcada.
+            </p>
+            <ul className="-mx-1 flex-1 space-y-2 overflow-y-auto px-1">
+              {speech.voices.map((v, i) => {
+                const chosen = v.uri === speech.voice?.uri;
+                return (
+                  <li key={v.uri}>
+                    <button
+                      type="button"
+                      onClick={() => choose(v.uri)}
+                      className={`flex min-h-16 w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left ${chosen ? "border-primary bg-primary/10" : "border-border bg-card"}`}
+                    >
+                      <Volume2 className="h-6 w-6 shrink-0 text-gold" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-bold text-foreground">
+                          Voz {i + 1}
+                          {i === 0 && (
+                            <span className="ml-2 rounded bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
+                              Recomendada
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-sm text-muted-foreground">
+                          {describeVoice(v)}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground/70">
+                          {v.name}
+                        </span>
+                      </span>
+                      {chosen && <Check className="h-6 w-6 shrink-0 text-primary" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                Velocidade
+              </p>
+              <div className="grid grid-cols-4 gap-1.5">
+                {SPEECH_RATES.map((r) => (
                   <button
+                    key={r}
                     type="button"
-                    onClick={() => {
-                      setSpeechVoice(v.uri);
-                      // While a text is being read it simply continues with the new voice.
-                      if (speech.status === "idle") previewVoice(v.uri);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left ${chosen ? "border-primary bg-primary/10" : "border-border"}`}
+                    onClick={() => setSpeechRate(r)}
+                    className={`h-12 rounded-xl text-sm font-bold ${speech.rate === r ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-foreground">
-                        {v.name}
-                      </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                        {v.offline ? (
-                          <span className="inline-flex items-center gap-1">
-                            <WifiOff className="h-3 w-3" /> Offline
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1">
-                            <Wifi className="h-3 w-3" /> Precisa de internet
-                          </span>
-                        )}
-                        {v.natural && (
-                          <span className="rounded bg-gold/15 px-1.5 font-semibold text-gold">
-                            Natural
-                          </span>
-                        )}
-                        <span>{v.lang}</span>
-                      </span>
-                    </span>
-                    {chosen && <Check className="h-5 w-5 shrink-0 text-primary" />}
+                    {RATE_LABELS[r] ?? `${r}x`}
                   </button>
-                </li>
-              );
-            })}
-          </ul>
+                ))}
+              </div>
+            </div>
+          </>
         )}
-        <div className="mt-2">
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Velocidade
-          </p>
-          <div className="grid grid-cols-4 gap-1.5">
-            {SPEECH_RATES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setSpeechRate(r)}
-                className={`h-10 rounded-lg text-sm font-bold ${speech.rate === r ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}
-              >
-                {String(r).replace(".", ",")}x
-              </button>
-            ))}
-          </div>
+
+        <div className="flex gap-2 pt-1">
+          {!reading && speech.voices.length > 0 && (
+            <button
+              type="button"
+              onClick={() => stopSpeech()}
+              className="h-12 flex-1 rounded-xl border border-border text-sm font-semibold text-foreground"
+            >
+              Parar amostra
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (!reading) stopSpeech();
+              onOpenChange(false);
+            }}
+            className="h-12 flex-1 rounded-xl bg-gold text-base font-bold text-primary-foreground"
+          >
+            Concluir
+          </button>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Only when the phone has no Portuguese voice: one button straight to the free install. */
+function NoVoice() {
+  if (isIOSDevice(navigator))
+    return (
+      <p className="rounded-xl border border-border p-3 text-base text-foreground">
+        Este aparelho ainda não carregou a voz em português. Feche o app e abra de novo; se
+        continuar assim, reinicie o iPhone.
+      </p>
+    );
+  return (
+    <div className="space-y-3">
+      <p className="text-base text-foreground">
+        Este celular ainda não tem voz em português. Toque no botão abaixo, depois em{" "}
+        <b>Instalar</b> (ou <b>Atualizar</b>). É grátis.
+      </p>
+      <a
+        href={GOOGLE_VOICE_APP}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground"
+      >
+        <Download className="h-5 w-5" /> Instalar voz do Google (grátis)
+      </a>
+      <p className="text-sm text-muted-foreground">
+        Depois de instalar, volte para o app e toque em <b>Ouvir</b>.
+      </p>
+    </div>
   );
 }

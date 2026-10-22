@@ -13,6 +13,8 @@ export type SpeechVoice = {
   lang: string;
   offline: boolean;
   natural: boolean;
+  /** Who makes the voice, in plain words: Google, Microsoft, Apple, Samsung… */
+  engine: string;
 };
 export type SpeechStatus = "idle" | "playing" | "paused";
 
@@ -39,6 +41,8 @@ const state = {
   voiceUri: "",
   rate: 1,
   voices: [] as SpeechVoice[],
+  /** Android loads voices a moment after start; only then can "no voice" be trusted. */
+  voicesChecked: false,
 };
 let run: Run | null = null;
 let token = 0; // ignores callbacks from utterances that were cancelled
@@ -61,9 +65,29 @@ function loadVoices() {
       lang: v.lang,
       offline: v.localService,
       natural: NATURAL.test(v.name),
+      engine: engineOf(v.name),
     }))
     .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+  if (state.voices.length) state.voicesChecked = true;
   emit();
+}
+
+function engineOf(name: string) {
+  if (/google/i.test(name)) return "Google";
+  if (/microsoft/i.test(name)) return "Microsoft";
+  if (/samsung/i.test(name)) return "Samsung";
+  if (/apple|siri/i.test(name) || /iPhone|iPad|Mac/i.test(navigator.userAgent)) return "Apple";
+  return "Celular";
+}
+
+/** Plain-language description, like the voice lists of Bible apps: "Google · Offline no aparelho". */
+export function describeVoice(v: SpeechVoice) {
+  const quality = v.offline
+    ? "Offline no aparelho"
+    : v.natural || v.engine === "Google"
+      ? "Internet · Alta definição"
+      : "Precisa de internet";
+  return `${v.engine} · ${quality}`;
 }
 
 function score(v: SpeechVoice) {
@@ -80,6 +104,11 @@ if (speechSupported()) {
   }
   loadVoices();
   window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+  window.setTimeout(() => {
+    loadVoices();
+    state.voicesChecked = true;
+    emit();
+  }, 2500);
 }
 
 /** Splits text into pieces short enough to be spoken reliably, at sentence breaks. */
