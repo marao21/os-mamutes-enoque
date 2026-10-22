@@ -328,12 +328,11 @@ function VoicePicker({
                 ). Na engrenagem ⚙ ao lado dele, escolha a voz em <b>Português (Brasil)</b>.
               </li>
               <li className="rounded-lg bg-gold/10 p-2.5">
-                <b>3. Importante:</b> volte às <b>Configurações</b> → <b>Apps</b> → <b>Chrome</b> →{" "}
-                <b>Forçar parada</b>. O app roda dentro do Chrome, e o Chrome só passa a usar a voz
-                nova depois disso.
+                <b>3. Importante: reinicie o celular</b> (desligar e ligar). O app roda dentro do
+                Chrome, e o Chrome só passa a usar a voz nova depois disso.
               </li>
               <li>
-                <b>4.</b> Abra o app de novo e toque em <b>Ouvir</b>.
+                <b>4.</b> Abra o app e toque em <b>Ouvir</b>.
               </li>
             </ol>
             <button
