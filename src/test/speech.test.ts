@@ -210,3 +210,35 @@ describe("read aloud with the app's AI voice", () => {
     expect(spoken.map((u) => u.text)).toEqual(["Paz do Senhor."]);
   });
 });
+
+describe("screen stays on while reading", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
+  });
+
+  it("keeps the screen on while reading and lets it sleep after pause or stop", async () => {
+    const released = vi.fn(async () => {});
+    const request = vi.fn(async () => ({ release: released, addEventListener: () => {} }));
+    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
+    const speech = await loadSpeech();
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+
+    speech.startSpeech("t", ["A.", "B."]);
+    await flush();
+    expect(request).toHaveBeenCalledWith("screen");
+
+    speech.pauseSpeech();
+    await flush();
+    expect(released).toHaveBeenCalledTimes(1);
+
+    speech.resumeSpeech();
+    await flush();
+    expect(request).toHaveBeenCalledTimes(2);
+
+    speech.stopSpeech();
+    await flush();
+    expect(released).toHaveBeenCalledTimes(2);
+  });
+});

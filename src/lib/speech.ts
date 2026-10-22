@@ -52,7 +52,57 @@ const state = {
 let run: Run | null = null;
 let token = 0; // ignores callbacks from utterances that were cancelled
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+const emit = () => {
+  syncScreenAwake();
+  listeners.forEach((l) => l());
+};
+
+// --- Keep the screen on while reading aloud (Screen Wake Lock). The phone releases the lock
+// by itself when the app goes to the background; it is taken again on return if still reading.
+type ScreenLock = {
+  release: () => Promise<void>;
+  addEventListener: (t: "release", f: () => void) => void;
+};
+let screenLock: ScreenLock | null = null;
+let requestingLock = false;
+
+function syncScreenAwake() {
+  if (typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+  const reading = state.status === "playing";
+  if (reading && !screenLock && !requestingLock && document.visibilityState === "visible") {
+    requestingLock = true;
+    (
+      navigator as unknown as { wakeLock: { request: (t: "screen") => Promise<ScreenLock> } }
+    ).wakeLock
+      .request("screen")
+      .then((lock) => {
+        screenLock = lock;
+        lock.addEventListener("release", () => {
+          if (screenLock === lock) screenLock = null;
+        });
+        // Reading stopped while the lock was being requested.
+        if (state.status !== "playing") void releaseScreen();
+      })
+      .catch(() => {
+        /* Battery saver or an unsupported browser: the screen just behaves as usual. */
+      })
+      .finally(() => {
+        requestingLock = false;
+      });
+  } else if (!reading && screenLock) {
+    void releaseScreen();
+  }
+}
+
+async function releaseScreen() {
+  const lock = screenLock;
+  screenLock = null;
+  try {
+    await lock?.release();
+  } catch {
+    /* Already released by the phone. */
+  }
+}
 
 export const speechSupported = () =>
   typeof window !== "undefined" &&
@@ -119,6 +169,10 @@ if (speechSupported()) {
   window.speechSynthesis.addEventListener?.("voiceschanged", refreshVoices);
   // Android lists voices a moment after start.
   window.setTimeout(refreshVoices, 2500);
+  // Back in the app while still reading: keep the screen on again.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncScreenAwake();
+  });
   // Coming back from the phone's settings: pick up a new engine's voices if available.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") refreshVoices();
@@ -199,6 +253,15 @@ const aiClips = new Map<number, Promise<string>>(); // chunk position -> object 
 const SILENCE =
   "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
+/** play() returns a promise in current browsers, nothing in old ones, and may throw. */
+function safePlay(audio: HTMLAudioElement): Promise<void> {
+  try {
+    return Promise.resolve(audio.play());
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
+
 function audioEl() {
   if (!aiAudio) {
     aiAudio = new Audio();
@@ -254,7 +317,7 @@ async function speakAi(pos: number) {
     run.pos += 1;
     speakCurrent();
   };
-  audio.play().catch(() => {
+  safePlay(audio).catch(() => {
     if (mine !== token || !run) return;
     run.pos += 1;
     speakCurrent();
@@ -289,7 +352,7 @@ export function startSpeech(
     // Unlock audio playback while still inside the tap (iPhone needs this).
     const audio = audioEl();
     audio.src = SILENCE;
-    void audio.play().catch(() => {});
+    void safePlay(audio);
   }
   run = { owner, chunks, pos: startPos, onItem: callbacks.onItem, onEnd: callbacks.onEnd };
   state.status = "playing";
@@ -370,11 +433,11 @@ export function previewVoice(uri: string) {
   if (isAiVoice(uri)) {
     const audio = audioEl();
     audio.src = SILENCE;
-    void audio.play().catch(() => {});
+    void safePlay(audio);
     void synthesizeAi("No princípio, Deus criou os céus e a terra.").then((blob) => {
       audio.src = URL.createObjectURL(blob);
       audio.playbackRate = state.rate;
-      void audio.play().catch(() => {});
+      void safePlay(audio);
     });
     return;
   }
