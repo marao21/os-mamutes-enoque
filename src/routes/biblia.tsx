@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Shell";
 import { TextSizeControl, useReadingSize } from "@/components/TextSize";
 import { ReadAloud } from "@/components/ReadAloud";
+import { currentSpeechOwner, stopSpeech } from "@/lib/speech";
+import { clearReadingPosition } from "@/lib/reading-position";
 import {
   BOOKS,
   DEFAULT_VERSION,
@@ -109,6 +111,22 @@ function Biblia() {
   const [playRequest, setPlayRequest] = useState<{ item: number; nonce: number } | null>(null);
   // Chapter whose reading just ended: once the next chapter's verses arrive, keep reading.
   const [continueAfter, setContinueAfter] = useState<string | null>(null);
+
+  // Changing the translation starts the chapter over: the reading stops right away, the
+  // remembered place is dropped and, if it was being read, it restarts at the top in the
+  // new translation as soon as it loads.
+  const firstVersion = useRef(true);
+  useEffect(() => {
+    if (firstVersion.current) {
+      firstVersion.current = false;
+      return;
+    }
+    const wasReading = currentSpeechOwner()?.startsWith("biblia:") ?? false;
+    stopSpeech();
+    clearReadingPosition(`biblia:${bookIdx}:${chapter}`);
+    if (wasReading) setContinueAfter(loadedKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [loadError, setLoadError] = useState("");
   const [downloadDialog, setDownloadDialog] = useState<DownloadDialogState | null>(null);

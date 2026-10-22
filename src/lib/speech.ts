@@ -383,6 +383,11 @@ export function previewVoice(uri: string) {
   window.speechSynthesis.speak(u);
 }
 
+/** Who is reading right now (e.g. "biblia:NVI:39:5"), or null when nothing is being read. */
+export function currentSpeechOwner() {
+  return state.status === "idle" ? null : state.owner;
+}
+
 export function useSpeech() {
   const [, rerender] = useState(0);
   const [supported, setSupported] = useState(false);
