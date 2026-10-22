@@ -22,6 +22,7 @@ import {
   Globe,
   Images,
   ShoppingBag,
+  Download,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -32,6 +33,7 @@ import { useCustomPages } from "@/lib/content";
 import { systemPageSlug, useSystemPage } from "@/lib/system-pages";
 import { SystemPageContent } from "@/components/SystemPageContent";
 import { Button } from "@/components/ui/button";
+import { useInstallPrompt } from "@/lib/install";
 
 const THEMES: { id: Theme; label: string; icon: typeof Sun }[] = [
   { id: "claro", label: "Claro", icon: Sun },
@@ -45,6 +47,8 @@ function MenuButton() {
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const { theme, setTheme } = useTheme();
+  // Offered by Chrome/Edge on computers (phones get the install screen instead).
+  const install = useInstallPrompt();
   const item =
     "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-foreground hover:bg-muted";
 
@@ -84,6 +88,15 @@ function MenuButton() {
         <SheetHeader>
           <SheetTitle className="font-display uppercase">Menu</SheetTitle>
         </SheetHeader>
+        {install.available && (
+          <button
+            type="button"
+            onClick={() => void install.prompt().then(() => setOpen(false))}
+            className={`${item} mt-4 w-full font-semibold text-primary`}
+          >
+            <Download className="h-5 w-5" /> Instalar app
+          </button>
+        )}
         <section className="mt-4">
           <h3 className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Conta
