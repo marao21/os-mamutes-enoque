@@ -71,13 +71,17 @@ function Oferta() {
 
 function PixCard({ p }: { p: PixOption }) {
   const [copied, setCopied] = useState(false);
+  // The key itself stays hidden; it only appears if the phone blocks copying.
+  const [copyFailed, setCopyFailed] = useState(false);
   async function copyKey() {
     try {
       await navigator.clipboard.writeText(p.key);
       setCopied(true);
+      setCopyFailed(false);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+      setCopyFailed(true);
     }
   }
   return (
@@ -100,10 +104,6 @@ function PixCard({ p }: { p: PixOption }) {
         )}
         {p.key && (
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Chave Pix</p>
-            <p className="mt-1 truncate rounded-lg bg-muted px-3 py-2 font-mono text-xs text-foreground">
-              {p.key}
-            </p>
             <button
               type="button"
               onClick={() => void copyKey()}
@@ -114,8 +114,18 @@ function PixCard({ p }: { p: PixOption }) {
               ) : (
                 <Copy className="h-4 w-4" aria-hidden="true" />
               )}
-              {copied ? "Chave copiada" : "Copiar chave Pix"}
+              {copied ? "Pix copiado" : "Copiar Pix"}
             </button>
+            {copyFailed && (
+              <>
+                <p role="alert" className="mt-2 text-xs text-destructive">
+                  Não foi possível copiar. Selecione e copie o código abaixo.
+                </p>
+                <p className="mt-1 select-all break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs text-foreground">
+                  {p.key}
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>

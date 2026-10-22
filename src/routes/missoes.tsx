@@ -77,15 +77,6 @@ function Missions() {
               </p>
             )}
             <p className="text-gold">Valor livre</p>
-            <label htmlFor="missions-copy" className="block text-left text-sm font-semibold">
-              Pix copia e cola
-            </label>
-            <textarea
-              id="missions-copy"
-              readOnly
-              value={content.pix}
-              className="min-h-28 w-full break-all rounded-lg border border-border bg-muted p-3 font-mono text-sm text-foreground"
-            />
             <Button
               className="w-full"
               onClick={async () => {
@@ -102,9 +93,17 @@ function Missions() {
               {copied ? "Pix copiado" : "Copiar Pix de Missões"}
             </Button>
             {copyError && (
-              <p role="alert" className="text-destructive">
-                Não foi possível copiar. Selecione e copie o código acima.
-              </p>
+              <>
+                <p role="alert" className="text-destructive">
+                  Não foi possível copiar. Selecione e copie o código abaixo.
+                </p>
+                <textarea
+                  readOnly
+                  aria-label="Pix copia e cola"
+                  value={content.pix}
+                  className="min-h-28 w-full break-all rounded-lg border border-border bg-muted p-3 font-mono text-sm text-foreground"
+                />
+              </>
             )}
           </>
         )}
