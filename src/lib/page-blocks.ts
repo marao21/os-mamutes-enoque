@@ -119,3 +119,20 @@ export function moveBlock(blocks: PageBlock[], index: number, direction: number)
   result.splice(destination, 0, item);
   return result;
 }
+
+export type PageDay = { video: PageBlock; extra: PageBlock[] };
+
+/**
+ * For pages shown as days: every video block starts a new day and the blocks after it
+ * (text, images, links) belong to that day. Blocks before the first video are the intro.
+ */
+export function splitPageDays(blocks: PageBlock[]): { intro: PageBlock[]; days: PageDay[] } {
+  const intro: PageBlock[] = [];
+  const days: PageDay[] = [];
+  for (const block of blocks) {
+    if (block.type === "video") days.push({ video: block, extra: [] });
+    else if (days.length) days.at(-1)!.extra.push(block);
+    else intro.push(block);
+  }
+  return { intro, days };
+}

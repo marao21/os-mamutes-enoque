@@ -17,6 +17,7 @@ export function PaginasTab() {
   const [title, setTitle] = useState("");
   const [blocks, setBlocks] = useState<PageBlock[]>([]);
   const [showInMenu, setShowInMenu] = useState(false);
+  const [asDays, setAsDays] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
   const load = useCallback(async () => {
@@ -35,6 +36,7 @@ export function PaginasTab() {
     setTitle("");
     setBlocks([]);
     setShowInMenu(false);
+    setAsDays(false);
     setPreview(false);
   };
   const validation = blocks.map(blockError).find(Boolean);
@@ -49,6 +51,7 @@ export function PaginasTab() {
         title: title.trim(),
         content_blocks: blocks,
         show_in_menu: showInMenu,
+        layout: asDays ? "days" : "list",
         body:
           blocks
             .filter((b) => b.type === "text")
@@ -96,6 +99,16 @@ export function PaginasTab() {
             <Label htmlFor="page-menu">Mostrar no menu</Label>
             <Switch id="page-menu" checked={showInMenu} onCheckedChange={setShowInMenu} />
           </div>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <Label htmlFor="page-days">Mostrar como dias</Label>
+              <p className="text-xs text-muted-foreground">
+                Igual ao Pecado, Aqui Não!: um dia por vez, com “Marcar como feito”. Cada vídeo vira
+                um dia, e os textos, imagens e links logo abaixo dele aparecem nesse dia.
+              </p>
+            </div>
+            <Switch id="page-days" checked={asDays} onCheckedChange={setAsDays} />
+          </div>
           <div className="flex justify-end">
             <Button type="button" variant="outline" size="sm" onClick={() => setPreview((v) => !v)}>
               {preview ? "Voltar à edição" : "Pré-visualizar"}
@@ -138,7 +151,12 @@ export function PaginasTab() {
           <div key={p.id}>
             <Row
               title={p.title}
-              sub={p.show_in_menu === false ? "Fora do menu · acessível por link" : "No menu"}
+              sub={[
+                p.show_in_menu === false ? "Fora do menu · acessível por link" : "No menu",
+                p.layout === "days" ? "Mostrada como dias" : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
               published={p.published}
               onToggle={async (published) => {
                 fail((await db.from("custom_pages").update({ published }).eq("id", p.id)).error);
@@ -158,6 +176,7 @@ export function PaginasTab() {
                   setTitle(p.title);
                   setBlocks(blocksForPage(p));
                   setShowInMenu(p.show_in_menu !== false);
+                  setAsDays(p.layout === "days");
                   setPreview(false);
                 }}
               >

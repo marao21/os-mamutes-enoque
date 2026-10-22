@@ -100,6 +100,7 @@ export type Database = {
           id: string
           position: number
           published: boolean
+          layout: string
           show_in_menu: boolean
           slug: string
           title: string
@@ -114,6 +115,7 @@ export type Database = {
           id?: string
           position?: number
           published?: boolean
+          layout?: string
           show_in_menu?: boolean
           slug: string
           title: string
@@ -128,6 +130,7 @@ export type Database = {
           id?: string
           position?: number
           published?: boolean
+          layout?: string
           show_in_menu?: boolean
           slug?: string
           title?: string

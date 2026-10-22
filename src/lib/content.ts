@@ -115,6 +115,8 @@ export type CustomPage = {
   videos?: PageVideo[] | null;
   content_blocks?: PageBlock[] | null;
   show_in_menu?: boolean;
+  /** "days": each video starts a day, shown one at a time with progress. */
+  layout?: "list" | "days";
   position: number;
   published: boolean;
 };

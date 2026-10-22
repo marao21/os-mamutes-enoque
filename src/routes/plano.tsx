@@ -1,7 +1,7 @@
 import { useTexts } from "@/lib/overrides";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookOpen, CalendarDays, Check, CheckCircle2, Circle, RotateCcw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { CheckCircle2, Circle, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Page } from "@/components/Shell";
 import { PLAN_KINDS, PLAN_PRESETS, planDayLimit, planName, type PlanKind } from "@/lib/bible";
 import { useStore } from "@/lib/store";
@@ -49,31 +49,19 @@ function Plano() {
   const isCustom = !presets.some((p) => p.days === days);
   const [customOpen, setCustomOpen] = useState(isCustom);
   const [customDays, setCustomDays] = useState(String(days));
-  // The Desafio Bíblico card only shows for the day the person tapped.
-  const [selected, setSelected] = useState<number | null>(null);
-  const cardRef = useRef<HTMLElement>(null);
   useEffect(() => {
     setCustomDays(String(days));
     setCustomOpen(!PLAN_PRESETS[kind].some((p) => p.days === days));
-    setSelected(null);
   }, [kind, days]);
 
   const limit = planDayLimit(kind);
   const typed = Number(customDays);
   const customValid = Number.isInteger(typed) && typed >= 1 && typed <= limit;
   const doneCount = plan.filter((d) => done.has(d.day)).length;
-  const pct = plan.length ? Math.round((doneCount / plan.length) * 100) : 0;
   // Days already read move to the end of the list.
   const list = plan
     .filter((d) => f === "Todos" || (f === "Concluídos" ? done.has(d.day) : !done.has(d.day)))
     .sort((a, b) => Number(done.has(a.day)) - Number(done.has(b.day)) || a.day - b.day);
-  const day = selected ? plan[selected - 1] : undefined;
-  const open = (n: number) => {
-    setSelected(n);
-    requestAnimationFrame(() =>
-      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    );
-  };
 
   const pickKind = (next: PlanKind) => {
     if (next === kind) return;
@@ -167,70 +155,6 @@ function Plano() {
         </div>
       </section>
 
-      {day && (
-        <article
-          ref={cardRef}
-          aria-label={`Desafio Bíblico, dia ${day.day}`}
-          className="mb-4 scroll-mt-24 rounded-2xl border border-gold bg-hero p-4"
-        >
-          <div className="flex items-start gap-3">
-            <CalendarDays className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase text-gold">Desafio Bíblico</p>
-              <p className="text-xs text-muted-foreground">
-                Dia {day.day} de {plan.length}
-                {day.day === currentDay && " · hoje"}
-                {done.has(day.day) && " · lido ✓"}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              aria-label="Fechar"
-              className="-mr-1 -mt-1 rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <h2 className="mt-2 font-display text-xl uppercase leading-tight text-foreground">
-            {day.label}
-          </h2>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {pct}% · {doneCount} de {plan.length} dias
-          </p>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <Link
-              to="/biblia"
-              search={{ day: day.day }}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 text-sm font-semibold text-foreground"
-            >
-              <BookOpen className="h-4 w-4" /> {tx("home_reading_link")}
-            </Link>
-            <button
-              type="button"
-              onClick={() => toggle(day.day)}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold ${done.has(day.day) ? "border border-border text-muted-foreground" : "bg-primary font-bold text-primary-foreground"}`}
-            >
-              {done.has(day.day) ? (
-                <>
-                  <RotateCcw className="h-4 w-4" /> Desmarcar
-                </>
-              ) : (
-                <>
-                  <Check className="h-4 w-4" /> Marcar como lido
-                </>
-              )}
-            </button>
-          </div>
-        </article>
-      )}
-
       <div className="sticky top-20 z-10 -mx-4 mb-4 flex gap-2 bg-background/95 px-4 py-2 backdrop-blur">
         {FILTERS.map((x) => (
           <button
@@ -249,12 +173,11 @@ function Plano() {
           return (
             <li
               key={d.day}
-              className={`flex items-center gap-3 rounded-xl border bg-card p-3 ${selected === d.day || isToday ? "border-gold" : "border-border"} ${ok ? "opacity-70" : ""}`}
+              className={`flex items-center gap-3 rounded-xl border bg-card p-3 ${isToday ? "border-gold" : "border-border"} ${ok ? "opacity-70" : ""}`}
             >
-              <button
-                type="button"
-                onClick={() => open(d.day)}
-                aria-label={`Abrir dia ${d.day}: ${d.label}`}
+              <Link
+                to="/biblia"
+                search={{ day: d.day }}
                 className="flex min-w-0 flex-1 items-center gap-3 text-left"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-secondary font-display text-lg text-foreground">
@@ -267,7 +190,7 @@ function Plano() {
                     {d.refs.length} {d.refs.length === 1 ? "capítulo" : "capítulos"}
                   </span>
                 </span>
-              </button>
+              </Link>
               <button
                 onClick={() => toggle(d.day)}
                 aria-label={ok ? "Desmarcar" : "Marcar como lido"}

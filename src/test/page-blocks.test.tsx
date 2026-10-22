@@ -6,6 +6,7 @@ import {
   blocksForPage,
   blockError,
   moveBlock,
+  splitPageDays,
   newBlock,
   safeLink,
   internalPageSlug,
@@ -66,5 +67,19 @@ describe("custom page blocks", () => {
     expect(screen.getByRole("textbox", { name: "Link do YouTube" })).toHaveValue(
       "https://youtu.be/dQw4w9WgXcQ",
     );
+  });
+});
+
+describe("pages shown as days", () => {
+  it("starts a day at every video and keeps the blocks below it in that day", () => {
+    const intro = { ...newBlock("text"), text: "Bem-vindo" };
+    const v1 = { ...newBlock("video"), title: "Dia 1 — Fé", url: "https://youtu.be/abc" };
+    const note = { ...newBlock("text"), text: "Anote" };
+    const v2 = { ...newBlock("video"), title: "Dia 2 — Deus", url: "https://youtu.be/def" };
+    const { intro: before, days } = splitPageDays([intro, v1, note, v2]);
+    expect(before).toEqual([intro]);
+    expect(days.map((d) => d.video.title)).toEqual(["Dia 1 — Fé", "Dia 2 — Deus"]);
+    expect(days[0]!.extra).toEqual([note]);
+    expect(days[1]!.extra).toEqual([]);
   });
 });
