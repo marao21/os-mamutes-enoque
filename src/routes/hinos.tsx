@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Music, Search } from "lucide-react";
 import { Page } from "@/components/Shell";
+import { TextSizeControl, useReadingSize } from "@/components/TextSize";
 import { HYMNALS, isHymnalId, normalizeSearch, useHymnal, type HymnalId } from "@/lib/hymns";
 
 export const Route = createFileRoute("/hinos")({
@@ -29,6 +30,7 @@ function Hinos() {
   const { h = "harpa", n } = Route.useSearch();
   const { data: hymns, status } = useHymnal(h);
   const [query, setQuery] = useState("");
+  const textSize = useReadingSize();
 
   const filtered = useMemo(() => {
     const q = normalizeSearch(query);
@@ -81,13 +83,16 @@ function Hinos() {
               <h2 className="mt-1 font-display text-3xl uppercase leading-tight text-primary">
                 {hymn.t}
               </h2>
+              <div className="mt-3 flex justify-end">
+                <TextSizeControl size={textSize} />
+              </div>
             </header>
-            <div className="space-y-5 px-5 py-5">
+            <div className="space-y-5 px-5 py-5" style={{ fontSize: `${textSize.scale}rem` }}>
               {hymn.s.map((stanza, i) => (
                 <div key={i}>
                   <div className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2">
                     <span className="pt-1 text-sm font-bold text-primary">{i + 1}</span>
-                    <p className="whitespace-pre-line font-serif-read text-xl leading-8 text-foreground">
+                    <p className="whitespace-pre-line font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">
                       {stanza}
                     </p>
                   </div>
@@ -96,7 +101,7 @@ function Hinos() {
                       <p className="mb-1 text-xs font-bold uppercase tracking-widest text-gold">
                         Coro
                       </p>
-                      <p className="whitespace-pre-line font-serif-read text-xl italic leading-8 text-foreground">
+                      <p className="whitespace-pre-line font-serif-read text-[1.25em] italic leading-[1.6] text-foreground [overflow-wrap:anywhere]">
                         {hymn.c}
                       </p>
                     </div>

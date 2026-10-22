@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Shell";
+import { TextSizeControl, useReadingSize } from "@/components/TextSize";
 import {
   BOOKS,
   DEFAULT_VERSION,
@@ -86,6 +87,7 @@ function readSavedBibleReading(): { version: string; bookIdx: number; chapter: n
 function Biblia() {
   const { day, b, c, v: startVerse } = Route.useSearch();
   const { plan: readingPlan, kind, days } = useStore();
+  const textSize = useReadingSize();
   const tx = useTexts();
   const today = day ? readingPlan[day - 1] : undefined;
   const start = today?.refs[0];
@@ -582,15 +584,20 @@ function Biblia() {
           <h2 className="font-display text-4xl uppercase leading-none text-primary">
             {book.pt} {chapter}
           </h2>
-          {status === "ok" && (
-            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{verses.length} versículos</span>
-              <span aria-hidden="true">•</span>
-              <span className="rounded-md border border-gold px-2 py-0.5 font-bold text-gold">
-                {loadedVersion}
-              </span>
-            </p>
-          )}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            {status === "ok" ? (
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>{verses.length} versículos</span>
+                <span aria-hidden="true">•</span>
+                <span className="rounded-md border border-gold px-2 py-0.5 font-bold text-gold">
+                  {loadedVersion}
+                </span>
+              </p>
+            ) : (
+              <span />
+            )}
+            <TextSizeControl size={textSize} />
+          </div>
         </header>
         {status === "loading" && <p className="text-muted-foreground">Carregando…</p>}
         {status === "error" && (
@@ -599,7 +606,7 @@ function Biblia() {
           </p>
         )}
         {status === "ok" && (
-          <div className="px-4 py-3 sm:px-5">
+          <div className="px-4 py-3 sm:px-5" style={{ fontSize: `${textSize.scale}rem` }}>
             {verses.map((v) => (
               <p
                 key={v.verse}
@@ -607,7 +614,9 @@ function Biblia() {
                 className={`grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-b border-border/50 py-3 last:border-b-0 ${selectedVerse === v.verse ? "rounded-lg bg-gold/15 px-2" : ""}`}
               >
                 <span className="pt-1 text-sm font-bold leading-none text-primary">{v.verse}</span>
-                <span className="font-serif-read text-xl leading-8 text-foreground">{v.text}</span>
+                <span className="font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">
+                  {v.text}
+                </span>
               </p>
             ))}
           </div>
