@@ -86,6 +86,36 @@ describe("read aloud", () => {
     expect(spoken.map((u) => u.text)).toEqual(["A.", "A."]);
   });
 
+  it("lists the device's Portuguese voices, Brazilian and natural first", async () => {
+    const speech = await loadSpeech();
+    const { result } = await import("@testing-library/react").then(({ renderHook }) =>
+      renderHook(() => speech.useSpeech()),
+    );
+    expect(result.current.voices.map((v) => v.uri)).toEqual([
+      "br-nat",
+      "br-off",
+      "br-net",
+      "pt-pt",
+    ]);
+    expect(speech.describeVoice(result.current.voices[2]!)).toBe(
+      "Google · Internet · Alta definição",
+    );
+  });
+
+  it("uses a voice picked in the app", async () => {
+    const speech = await loadSpeech();
+    speech.setSpeechVoice("br-off");
+    speech.startSpeech("t", ["Paz do Senhor."]);
+    expect((spoken[0]!.voice as { voiceURI: string }).voiceURI).toBe("br-off");
+  });
+
+  it("falls back to the phone's voice when the saved one disappeared", async () => {
+    localStorage.setItem("mamutes-voice", "voz-de-outro-mecanismo");
+    const speech = await loadSpeech();
+    speech.startSpeech("t", ["Paz do Senhor."]);
+    expect(spoken[0]!.voice).toBeNull();
+  });
+
   it("only tries to open voice settings on Android", async () => {
     const speech = await loadSpeech();
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
