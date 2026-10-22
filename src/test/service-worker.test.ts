@@ -86,3 +86,15 @@ describe("service worker offline data", () => {
     expect(sw.request("https://abc.supabase.co/auth/v1/user")).toBeUndefined();
   });
 });
+
+describe("hymn data files", () => {
+  it("are precached by the service worker at the path the app reads", async () => {
+    const { HYMN_DATA_PATH, HYMNALS } = await import("@/lib/hymns");
+    const sw = readFileSync(path.resolve(__dirname, "../../public/sw.js"), "utf8");
+    for (const { id } of HYMNALS) {
+      const file = `${HYMN_DATA_PATH}/${id}.json`;
+      expect(sw).toContain(`"${file}"`);
+      expect(() => readFileSync(path.resolve(__dirname, `../../public${file}`))).not.toThrow();
+    }
+  });
+});

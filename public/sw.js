@@ -21,9 +21,9 @@ const OWN_CACHES = [
 // Ready right after install; the other translations are cached by the page in the background.
 const CONTENT_PRECACHE = [
   "/bible/nvi.json",
-  "/hinos/harpa.json",
-  "/hinos/cantor.json",
-  "/hinos/coletanea.json",
+  "/hinos/v2/cantor.json",
+  "/hinos/v2/harpa.json",
+  "/hinos/v2/coletanea.json",
 ];
 const APP_SHELL = [
   "/",
@@ -36,6 +36,9 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
+  // Take over right away instead of waiting for every app window to close,
+  // so fixes reach installed apps on the next visit.
+  self.skipWaiting();
   event.waitUntil(
     (async () => {
       const shell = await caches.open(SHELL_CACHE);
