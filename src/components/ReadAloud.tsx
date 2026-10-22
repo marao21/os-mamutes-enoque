@@ -9,6 +9,9 @@ import {
   Smartphone,
   Square,
   Volume2,
+  Sparkles,
+  Download,
+  Loader2,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -27,6 +30,15 @@ import {
   useSpeech,
 } from "@/lib/speech";
 import { isIOSDevice } from "@/lib/install";
+import {
+  AI_VOICE,
+  aiVoiceDownloaded,
+  aiVoiceSupported,
+  downloadAiVoice,
+  isAiVoice,
+  prewarmAiVoice,
+  removeAiVoice,
+} from "@/lib/ai-voice";
 
 const RATE_LABELS: Record<number, string> = {
   0.75: "Devagar",
@@ -82,6 +94,13 @@ export function ReadAloud({
       },
     });
 
+  // With the AI voice chosen, start its engine while the person is still looking at the text.
+  useEffect(() => {
+    if (!isAiVoice(speech.voiceUri)) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => prewarmAiVoice());
+  }, [speech.voiceUri]);
+
   // Leaving the page or switching text stops the reading of this one.
   useEffect(() => () => stopSpeech(id), [id]);
   useEffect(() => {
@@ -134,7 +153,11 @@ export function ReadAloud({
             className="truncate px-2 pb-1.5 text-center text-sm text-muted-foreground"
             aria-live="polite"
           >
-            {speech.status === "paused" ? "Pausado · " : "Lendo · "}
+            {speech.status === "paused"
+              ? "Pausado · "
+              : speech.preparing
+                ? "Preparando a voz… · "
+                : "Lendo · "}
             {speech.item >= 0 && describe ? describe(speech.item) : label}
           </p>
           <div className="flex items-center gap-1.5">
@@ -263,6 +286,8 @@ function VoicePicker({
             : "Toque numa voz para ouvir como ela fala. A escolhida fica marcada."}
         </p>
 
+        <AiVoiceCard onChoose={choose} />
+
         <ul className="space-y-2">
           <li>
             <VoiceRow
@@ -275,7 +300,7 @@ function VoicePicker({
                 </>
               }
               subtitle="A voz configurada no seu celular"
-              chosen={android || speech.voiceUri === SYSTEM_VOICE}
+              chosen={speech.voiceUri === SYSTEM_VOICE}
               icon={<Smartphone className="h-6 w-6 shrink-0 text-gold" />}
               onClick={() => choose(SYSTEM_VOICE)}
             />
@@ -425,5 +450,109 @@ function VoicePicker({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The app's own AI voice: download once (Wi-Fi), then offline and the same on every phone. */
+function AiVoiceCard({ onChoose }: { onChoose: (uri: string) => void }) {
+  const speech = useSpeech();
+  const [downloaded, setDownloaded] = useState<boolean | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void aiVoiceDownloaded().then((ok) => alive && setDownloaded(ok));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!aiVoiceSupported() || downloaded === null) return null;
+
+  const download = async () => {
+    setFailed(false);
+    setProgress(0);
+    try {
+      await downloadAiVoice(setProgress);
+      setDownloaded(true);
+      onChoose(AI_VOICE.uri);
+    } catch {
+      setFailed(true);
+    } finally {
+      setProgress(null);
+    }
+  };
+  const chosen = speech.voiceUri === AI_VOICE.uri;
+
+  if (downloaded)
+    return (
+      <div className="space-y-1">
+        <VoiceRow
+          title={
+            <>
+              {AI_VOICE.name}
+              <span className="ml-2 rounded bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
+                Voz de IA do app
+              </span>
+            </>
+          }
+          subtitle="Offline · natural · igual em todo celular"
+          chosen={chosen}
+          icon={<Sparkles className="h-6 w-6 shrink-0 text-gold" />}
+          onClick={() => onChoose(AI_VOICE.uri)}
+        />
+        <button
+          type="button"
+          onClick={async () => {
+            if (!confirm("Apagar a voz de IA deste celular? Ela libera 63 MB.")) return;
+            await removeAiVoice();
+            if (chosen) setSpeechVoice(SYSTEM_VOICE);
+            setDownloaded(false);
+          }}
+          className="px-1 text-xs text-muted-foreground underline"
+        >
+          Apagar a voz de IA do celular
+        </button>
+      </div>
+    );
+
+  return (
+    <section className="space-y-2 rounded-xl border-2 border-gold/50 bg-gold/5 p-3">
+      <p className="flex items-center gap-2 text-base font-bold text-foreground">
+        <Sparkles className="h-5 w-5 text-gold" /> Voz de IA do app ({AI_VOICE.name})
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Voz natural, igual em todo celular. Baixe uma vez ({AI_VOICE.sizeMb} MB, de preferência no
+        Wi-Fi) e ela funciona <b>sem internet</b>. Grátis.
+      </p>
+      {progress === null ? (
+        <button
+          type="button"
+          onClick={() => void download()}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground"
+        >
+          <Download className="h-5 w-5" /> Baixar voz ({AI_VOICE.sizeMb} MB)
+        </button>
+      ) : (
+        <div className="space-y-1.5" aria-live="polite">
+          <div className="h-3 overflow-hidden rounded-full bg-secondary">
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${Math.round(progress * 100)}%` }}
+            />
+          </div>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {progress < 0.95 ? `Baixando… ${Math.round(progress * 100)}%` : "Preparando a voz…"}
+          </p>
+        </div>
+      )}
+      {failed && (
+        <p role="alert" className="text-sm text-destructive">
+          Não foi possível baixar agora. Confira a internet e tente de novo.
+        </p>
+      )}
+    </section>
   );
 }

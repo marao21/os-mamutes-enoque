@@ -9,12 +9,15 @@ const DATA_CACHE = "os-mamutes-data-v1";
 const IMAGE_CACHE = "os-mamutes-images-v1";
 // Hymnals live apart from the Bibles so they can be refreshed without re-downloading Bibles.
 const HYMN_CACHE = "os-mamutes-hinos-v2";
+// Speech engine of the app's AI voice (versioned CDN files, never change once published).
+const AI_VOICE_CACHE = "os-mamutes-voz-ia-v1";
 const OWN_CACHES = [
   SHELL_CACHE,
   ASSET_CACHE,
   PAGE_CACHE,
   CONTENT_CACHE,
   HYMN_CACHE,
+  AI_VOICE_CACHE,
   DATA_CACHE,
   IMAGE_CACHE,
 ];
@@ -126,6 +129,17 @@ self.addEventListener("fetch", (event) => {
   // Supabase table reads: always try the network, fall back to the last copy offline.
   if (url.hostname.endsWith(".supabase.co") && url.pathname.startsWith("/rest/v1/")) {
     event.respondWith(networkFirst(request, DATA_CACHE));
+    return;
+  }
+
+  // AI voice engine files: keep them so the voice works offline after the first use.
+  if (
+    (url.hostname === "cdnjs.cloudflare.com" &&
+      url.pathname.startsWith("/ajax/libs/onnxruntime-web/")) ||
+    (url.hostname === "cdn.jsdelivr.net" &&
+      url.pathname.startsWith("/npm/@diffusionstudio/piper-wasm"))
+  ) {
+    event.respondWith(cacheFirst(request, AI_VOICE_CACHE));
     return;
   }
 
@@ -268,4 +282,13 @@ function fetchWithTimeout(request, ms) {
 
 function cacheFor(path) {
   return path.startsWith("/hinos/") ? HYMN_CACHE : CONTENT_CACHE;
+}
+
+async function cacheFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request.url);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request.url, response.clone()).catch(() => {});
+  return response;
 }

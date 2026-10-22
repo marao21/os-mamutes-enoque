@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isAiVoice, synthesizeAi } from "@/lib/ai-voice";
 
 /**
  * Read-aloud with the device's own text-to-speech (Web Speech API): free, no account, nothing
@@ -45,6 +46,8 @@ const state = {
   voiceUri: SYSTEM_VOICE,
   rate: 1,
   voices: [] as SpeechVoice[],
+  /** The app's AI voice is generating the next piece (it can take a moment on slow phones). */
+  preparing: false,
 };
 let run: Run | null = null;
 let token = 0; // ignores callbacks from utterances that were cancelled
@@ -94,7 +97,12 @@ export function refreshVoices() {
     }))
     .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
   // A saved voice that no longer exists (engine changed) falls back to the phone's default.
-  if (state.voiceUri && state.voices.length && !state.voices.some((v) => v.uri === state.voiceUri))
+  if (
+    state.voiceUri &&
+    !isAiVoice(state.voiceUri) &&
+    state.voices.length &&
+    !state.voices.some((v) => v.uri === state.voiceUri)
+  )
     state.voiceUri = SYSTEM_VOICE;
   emit();
 }
@@ -163,8 +171,13 @@ function speakCurrent() {
     run.onItem?.(chunk.item);
     emit();
   }
+  if (isAiVoice(state.voiceUri)) return void speakAi(run.pos);
+  speakSystem(chunk.text);
+}
+
+function speakSystem(text: string) {
   const mine = ++token;
-  const u = new SpeechSynthesisUtterance(chunk.text);
+  const u = new SpeechSynthesisUtterance(text);
   applyVoice(u, state.voiceUri);
   u.onend = () => {
     if (mine !== token || !run) return;
@@ -178,6 +191,80 @@ function speakCurrent() {
     speakCurrent();
   };
   window.speechSynthesis.speak(u);
+}
+
+// --- The app's AI voice: audio is generated on the phone and played with an <audio> element.
+let aiAudio: HTMLAudioElement | null = null;
+const aiClips = new Map<number, Promise<string>>(); // chunk position -> object URL
+const SILENCE =
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+
+function audioEl() {
+  if (!aiAudio) {
+    aiAudio = new Audio();
+    aiAudio.preload = "auto";
+    (aiAudio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
+  }
+  return aiAudio;
+}
+
+function aiClip(pos: number) {
+  const chunk = run?.chunks[pos];
+  if (!chunk) return null;
+  let clip = aiClips.get(pos);
+  if (!clip) {
+    clip = synthesizeAi(chunk.text).then((blob) => URL.createObjectURL(blob));
+    clip.catch(() => aiClips.delete(pos));
+    aiClips.set(pos, clip);
+  }
+  return clip;
+}
+
+function clearAiClips() {
+  for (const clip of aiClips.values()) clip.then(URL.revokeObjectURL, () => {});
+  aiClips.clear();
+}
+
+async function speakAi(pos: number) {
+  const mine = ++token;
+  const clip = aiClip(pos);
+  if (!clip) return;
+  state.preparing = true;
+  emit();
+  let url: string;
+  try {
+    url = await clip;
+  } catch {
+    // The AI voice failed (not downloaded, storage cleared…): read this piece with the phone.
+    if (mine !== token || !run) return;
+    state.preparing = false;
+    emit();
+    const text = run.chunks[pos]?.text ?? "";
+    return speakSystem(text);
+  }
+  if (mine !== token || !run) return;
+  state.preparing = false;
+  emit();
+  void aiClip(pos + 1); // prepare the next piece while this one plays
+  const audio = audioEl();
+  audio.src = url;
+  audio.playbackRate = state.rate;
+  audio.onended = () => {
+    if (mine !== token || !run) return;
+    run.pos += 1;
+    speakCurrent();
+  };
+  audio.play().catch(() => {
+    if (mine !== token || !run) return;
+    run.pos += 1;
+    speakCurrent();
+  });
+}
+
+function stopAudio() {
+  if (!aiAudio) return;
+  aiAudio.onended = null;
+  aiAudio.pause();
 }
 
 export function startSpeech(
@@ -196,6 +283,14 @@ export function startSpeech(
     0,
     chunks.findIndex((c) => c.item >= from),
   );
+  stopAudio();
+  clearAiClips();
+  if (isAiVoice(state.voiceUri)) {
+    // Unlock audio playback while still inside the tap (iPhone needs this).
+    const audio = audioEl();
+    audio.src = SILENCE;
+    void audio.play().catch(() => {});
+  }
   run = { owner, chunks, pos: startPos, onItem: callbacks.onItem, onEnd: callbacks.onEnd };
   state.status = "playing";
   state.owner = owner;
@@ -209,7 +304,9 @@ export function pauseSpeech() {
   if (state.status !== "playing") return;
   token++;
   window.speechSynthesis.cancel();
+  stopAudio();
   state.status = "paused";
+  state.preparing = false;
   emit();
 }
 
@@ -224,8 +321,11 @@ export function stopSpeech(owner?: string) {
   if (owner && state.owner !== owner) return;
   token++;
   if (speechSupported()) window.speechSynthesis.cancel();
+  stopAudio();
+  clearAiClips();
   run = null;
   state.status = "idle";
+  state.preparing = false;
   state.owner = null;
   state.item = -1;
   emit();
@@ -234,6 +334,7 @@ export function stopSpeech(owner?: string) {
 function restartCurrent() {
   token++;
   window.speechSynthesis.cancel();
+  stopAudio();
   speakCurrent();
 }
 
@@ -256,13 +357,27 @@ export function setSpeechRate(rate: number) {
     /* Keeps the choice for this visit. */
   }
   emit();
-  if (state.status === "playing") restartCurrent();
+  if (state.status !== "playing") return;
+  // The AI voice just changes the playback speed of the clip that is playing.
+  if (isAiVoice(state.voiceUri) && aiAudio) aiAudio.playbackRate = rate;
+  else restartCurrent();
 }
 
 /** Plays a short sample with a voice (empty = the phone's default) so people can compare. */
 export function previewVoice(uri: string) {
   if (!speechSupported()) return;
   stopSpeech();
+  if (isAiVoice(uri)) {
+    const audio = audioEl();
+    audio.src = SILENCE;
+    void audio.play().catch(() => {});
+    void synthesizeAi("No princípio, Deus criou os céus e a terra.").then((blob) => {
+      audio.src = URL.createObjectURL(blob);
+      audio.playbackRate = state.rate;
+      void audio.play().catch(() => {});
+    });
+    return;
+  }
   const u = new SpeechSynthesisUtterance("No princípio, Deus criou os céus e a terra.");
   applyVoice(u, uri);
   window.speechSynthesis.speak(u);

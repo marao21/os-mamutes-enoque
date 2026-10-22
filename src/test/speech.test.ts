@@ -145,3 +145,68 @@ describe("read aloud", () => {
     expect(parts.join(" ").replace(/\s+/g, " ")).toBe(text.trim());
   });
 });
+
+describe("read aloud with the app's AI voice", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.doUnmock("@/lib/ai-voice");
+  });
+
+  async function loadWithAi(synth: (text: string) => Promise<Blob>) {
+    vi.doMock("@/lib/ai-voice", async (orig) => ({
+      ...(await orig<typeof import("@/lib/ai-voice")>()),
+      synthesizeAi: vi.fn(synth),
+    }));
+    // One <audio> element is reused; record what it was playing at each play().
+    const played: { src: string; end: () => void }[] = [];
+    vi.stubGlobal(
+      "Audio",
+      class {
+        src = "";
+        playbackRate = 1;
+        preload = "";
+        onended: (() => void) | null = null;
+        play() {
+          played.push({ src: this.src, end: () => this.onended?.() });
+          return Promise.resolve();
+        }
+        pause() {}
+      },
+    );
+    Object.assign(URL, {
+      createObjectURL: (b: Blob) => `blob:${b.size}`,
+      revokeObjectURL: () => {},
+    });
+    const speech = await loadSpeech();
+    const { AI_VOICE } = await import("@/lib/ai-voice");
+    speech.setSpeechVoice(AI_VOICE.uri);
+    return { speech, played };
+  }
+
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it("plays generated audio piece by piece and highlights each item", async () => {
+    const synth = vi.fn(async (text: string) => new Blob([text]));
+    const { speech, played } = await loadWithAi(synth);
+    const seen: number[] = [];
+    speech.startSpeech("t", ["Um.", "Dois."], 0, { onItem: (i) => seen.push(i) });
+    await tick();
+    const clips = () => played.filter((a) => a.src.startsWith("blob:"));
+    expect(clips()).toHaveLength(1);
+    expect(spoken).toHaveLength(0); // the phone's voice is not used
+    clips()[0]!.end();
+    await tick();
+    expect(clips()).toHaveLength(2);
+    expect(seen).toEqual([0, 1]);
+  });
+
+  it("falls back to the phone's voice if the AI voice cannot speak", async () => {
+    const { speech } = await loadWithAi(async () => {
+      throw new Error("not downloaded");
+    });
+    speech.startSpeech("t", ["Paz do Senhor."]);
+    await tick();
+    await tick();
+    expect(spoken.map((u) => u.text)).toEqual(["Paz do Senhor."]);
+  });
+});
