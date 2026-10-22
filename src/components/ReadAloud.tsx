@@ -1,22 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { Check, Download, Mic, Pause, Play, Square, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pause, Play, Settings, Square, Volume2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   SPEECH_RATES,
-  describeVoice,
+  openVoiceSettings,
   pauseSpeech,
-  previewVoice,
   resumeSpeech,
   setSpeechRate,
-  setSpeechVoice,
   startSpeech,
   stopSpeech,
   useSpeech,
 } from "@/lib/speech";
 import { isIOSDevice } from "@/lib/install";
-
-/** Google's free voice app on the Play Store (it installs Portuguese voices on Android). */
-const GOOGLE_VOICE_APP = "https://play.google.com/store/apps/details?id=com.google.android.tts";
 
 const RATE_LABELS: Record<number, string> = {
   0.75: "Devagar",
@@ -26,8 +21,8 @@ const RATE_LABELS: Record<number, string> = {
 };
 
 /**
- * "Ouvir" and "Voz" buttons for a text made of items (verses, stanzas, paragraphs). The app
- * picks the best voice by itself; "Voz" opens a simple list to change it. While reading, a bar
+ * "Ouvir" for a text made of items (verses, stanzas, paragraphs), spoken with the phone's
+ * own voice. "Voz do celular" leads to the phone's voice settings. While reading, a bar
  * fixed at the bottom of the screen controls it, so it stays reachable while scrolling.
  */
 export function ReadAloud({
@@ -59,7 +54,7 @@ export function ReadAloud({
 }) {
   const speech = useSpeech();
   const active = speech.owner === id && speech.status !== "idle";
-  const [voicesOpen, setVoicesOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const callbacks = useRef({ onItem, onEnd });
   callbacks.current = { onItem, onEnd };
 
@@ -88,7 +83,18 @@ export function ReadAloud({
 
   if (!speech.supported || !items.length) return null;
 
-  const noVoice = speech.voicesChecked && speech.voices.length === 0;
+  // Try to open the phone's voice settings; if the phone does not allow it (the page is still
+  // on screen a moment later), show the written steps instead.
+  const openSettings = () => {
+    if (!openVoiceSettings()) return setHelpOpen(true);
+    window.setTimeout(() => {
+      if (document.visibilityState === "visible") setHelpOpen(true);
+    }, 1200);
+  };
+  const nextRate = () => {
+    const i = SPEECH_RATES.indexOf(speech.rate);
+    setSpeechRate(SPEECH_RATES[(i + 1) % SPEECH_RATES.length]!);
+  };
   const barButton =
     "flex h-12 min-w-12 items-center justify-center rounded-xl px-3 text-sm font-bold transition-colors";
 
@@ -98,18 +104,18 @@ export function ReadAloud({
         <div className="inline-flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => (noVoice ? setVoicesOpen(true) : start())}
+            onClick={() => start()}
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow"
           >
             <Volume2 className="h-5 w-5" /> {label}
           </button>
           <button
             type="button"
-            onClick={() => setVoicesOpen(true)}
-            aria-label="Escolher a voz da leitura"
+            onClick={openSettings}
+            aria-label="Configurar a voz do celular"
             className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
           >
-            <Mic className="h-4 w-4 text-primary" /> Voz
+            <Settings className="h-4 w-4 text-primary" /> Voz do celular
           </button>
         </div>
       )}
@@ -148,11 +154,11 @@ export function ReadAloud({
             )}
             <button
               type="button"
-              onClick={() => setVoicesOpen(true)}
-              aria-label="Escolher voz e velocidade"
+              onClick={nextRate}
+              aria-label={`Velocidade: ${RATE_LABELS[speech.rate]}. Toque para mudar`}
               className={`${barButton} border border-border text-foreground`}
             >
-              <Mic className="h-5 w-5" /> <span className="ml-1">Voz</span>
+              {RATE_LABELS[speech.rate] ?? `${speech.rate}x`}
             </button>
             <button
               type="button"
@@ -166,152 +172,100 @@ export function ReadAloud({
         </div>
       )}
 
-      <VoicePicker open={voicesOpen} onOpenChange={setVoicesOpen} />
+      <VoiceSettingsHelp open={helpOpen} onOpenChange={setHelpOpen} />
     </>
   );
 }
 
-function VoicePicker({
+function Step({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground">
+        {n}
+      </span>
+      <span className="min-w-0 flex-1 pt-0.5 text-base leading-7 text-foreground">{children}</span>
+    </li>
+  );
+}
+
+/** Large, short steps to reach the phone's own voice settings. */
+function VoiceSettingsHelp({
   open,
   onOpenChange,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
-  const speech = useSpeech();
-  const reading = speech.status !== "idle";
-  const choose = (uri: string) => {
-    setSpeechVoice(uri);
-    // While a text is being read it simply continues with the new voice.
-    if (!reading) previewVoice(uri);
-  };
+  const ios = typeof navigator !== "undefined" && isIOSDevice(navigator);
+  const test = () => startSpeech("teste-voz", ["Esta é a voz do seu celular. Paz do Senhor!"], 0);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) stopSpeech("teste-voz");
+        onOpenChange(o);
+      }}
+    >
       <DialogContent
         aria-describedby={undefined}
-        className="flex max-h-[90vh] w-[calc(100%-1.5rem)] max-w-md flex-col gap-3 overflow-hidden rounded-2xl p-4"
+        className="max-h-[90vh] w-[calc(100%-1.5rem)] max-w-md space-y-4 overflow-y-auto rounded-2xl p-5"
       >
         <DialogTitle className="flex items-center gap-2 font-display text-2xl uppercase">
-          <Mic className="h-6 w-6 text-primary" /> Vozes do narrador
+          <Settings className="h-6 w-6 text-primary" /> Voz do celular
         </DialogTitle>
-
-        {speech.voices.length === 0 ? (
-          speech.voicesChecked ? (
-            <NoVoice />
+        <p className="text-base text-muted-foreground">
+          O app lê com a voz que está configurada no seu celular. Para mudar a voz ou o jeito de
+          falar:
+        </p>
+        <ol className="space-y-4">
+          {ios ? (
+            <>
+              <Step n={1}>
+                Abra os <b>Ajustes</b> do iPhone.
+              </Step>
+              <Step n={2}>
+                Toque em <b>Acessibilidade</b> e depois em <b>Conteúdo Falado</b>.
+              </Step>
+              <Step n={3}>
+                Toque em <b>Vozes</b> → <b>Português</b> e escolha a voz.
+              </Step>
+            </>
           ) : (
-            <p className="text-base text-muted-foreground">Procurando as vozes do aparelho…</p>
-          )
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Toque numa voz para ouvir como ela fala. A escolhida fica marcada.
-            </p>
-            <ul className="-mx-1 flex-1 space-y-2 overflow-y-auto px-1">
-              {speech.voices.map((v, i) => {
-                const chosen = v.uri === speech.voice?.uri;
-                return (
-                  <li key={v.uri}>
-                    <button
-                      type="button"
-                      onClick={() => choose(v.uri)}
-                      className={`flex min-h-16 w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left ${chosen ? "border-primary bg-primary/10" : "border-border bg-card"}`}
-                    >
-                      <Volume2 className="h-6 w-6 shrink-0 text-gold" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-bold text-foreground">
-                          Voz {i + 1}
-                          {i === 0 && (
-                            <span className="ml-2 rounded bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
-                              Recomendada
-                            </span>
-                          )}
-                        </span>
-                        <span className="block text-sm text-muted-foreground">
-                          {describeVoice(v)}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground/70">
-                          {v.name}
-                        </span>
-                      </span>
-                      {chosen && <Check className="h-6 w-6 shrink-0 text-primary" />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Velocidade
-              </p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {SPEECH_RATES.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setSpeechRate(r)}
-                    className={`h-12 rounded-xl text-sm font-bold ${speech.rate === r ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}
-                  >
-                    {RATE_LABELS[r] ?? `${r}x`}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-
-        <div className="flex gap-2 pt-1">
-          {!reading && speech.voices.length > 0 && (
-            <button
-              type="button"
-              onClick={() => stopSpeech()}
-              className="h-12 flex-1 rounded-xl border border-border text-sm font-semibold text-foreground"
-            >
-              Parar amostra
-            </button>
+            <>
+              <Step n={1}>
+                Abra as <b>Configurações</b> do celular.
+              </Step>
+              <Step n={2}>
+                Na lupa de pesquisa lá em cima, escreva: <b>texto para voz</b>.
+              </Step>
+              <Step n={3}>
+                Toque em <b>Conversão de texto para voz</b> (ou <b>Saída de texto para voz</b>). Ali
+                você escolhe o mecanismo, a voz e a velocidade.
+              </Step>
+            </>
           )}
+        </ol>
+        <div className="flex gap-2 pt-1">
+          <button
+            type="button"
+            onClick={test}
+            className="flex h-14 flex-1 items-center justify-center gap-2 rounded-xl border border-border text-base font-semibold text-foreground"
+          >
+            <Volume2 className="h-5 w-5 text-primary" /> Testar a voz
+          </button>
           <button
             type="button"
             onClick={() => {
-              if (!reading) stopSpeech();
+              stopSpeech("teste-voz");
               onOpenChange(false);
             }}
-            className="h-12 flex-1 rounded-xl bg-gold text-base font-bold text-primary-foreground"
+            className="h-14 flex-1 rounded-xl bg-gold text-base font-bold text-primary-foreground"
           >
-            Concluir
+            Pronto
           </button>
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** Only when the phone has no Portuguese voice: one button straight to the free install. */
-function NoVoice() {
-  if (isIOSDevice(navigator))
-    return (
-      <p className="rounded-xl border border-border p-3 text-base text-foreground">
-        Este aparelho ainda não carregou a voz em português. Feche o app e abra de novo; se
-        continuar assim, reinicie o iPhone.
-      </p>
-    );
-  return (
-    <div className="space-y-3">
-      <p className="text-base text-foreground">
-        Este celular ainda não tem voz em português. Toque no botão abaixo, depois em{" "}
-        <b>Instalar</b> (ou <b>Atualizar</b>). É grátis.
-      </p>
-      <a
-        href={GOOGLE_VOICE_APP}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground"
-      >
-        <Download className="h-5 w-5" /> Instalar voz do Google (grátis)
-      </a>
-      <p className="text-sm text-muted-foreground">
-        Depois de instalar, volte para o app e toque em <b>Ouvir</b>.
-      </p>
-    </div>
   );
 }

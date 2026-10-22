@@ -54,18 +54,11 @@ describe("read aloud", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 
-  it("lists only Portuguese voices, Brazilian and natural ones first", async () => {
+  it("always speaks with the phone's own voice, never picking one", async () => {
     const speech = await loadSpeech();
-    const { result } = await import("@testing-library/react").then(({ renderHook }) =>
-      renderHook(() => speech.useSpeech()),
-    );
-    expect(result.current.voices.map((v) => v.uri)).toEqual([
-      "br-nat",
-      "br-off",
-      "br-net",
-      "pt-pt",
-    ]);
-    expect(result.current.voices.find((v) => v.uri === "br-off")?.offline).toBe(true);
+    speech.startSpeech("t", ["Paz do Senhor."]);
+    expect(spoken[0]!.voice).toBeNull();
+    expect(spoken[0]!.lang).toBe("pt-BR");
   });
 
   it("reads items in order, starting from the chosen one, and reports the end", async () => {
@@ -93,15 +86,12 @@ describe("read aloud", () => {
     expect(spoken.map((u) => u.text)).toEqual(["A.", "A."]);
   });
 
-  it("describes voices in plain words, like Bible apps do", async () => {
+  it("only tries to open voice settings on Android", async () => {
     const speech = await loadSpeech();
-    const { result } = await import("@testing-library/react").then(({ renderHook }) =>
-      renderHook(() => speech.useSpeech()),
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)",
     );
-    const byUri = (uri: string) => result.current.voices.find((v) => v.uri === uri)!;
-    expect(speech.describeVoice(byUri("br-net"))).toBe("Google · Internet · Alta definição");
-    expect(speech.describeVoice(byUri("br-nat"))).toBe("Celular · Internet · Alta definição");
-    expect(speech.describeVoice(byUri("br-off"))).toBe("Celular · Offline no aparelho");
+    expect(speech.openVoiceSettings()).toBe(false);
   });
 
   it("splits long paragraphs at sentence breaks", async () => {

@@ -1,27 +1,18 @@
 import { useEffect, useState } from "react";
 
 /**
- * Read-aloud with the phone's own text-to-speech voices (Web Speech API): free, no account,
- * and offline with the voices installed on the device (Google on Android, Apple on iPhone).
- * One reading at a time for the whole app; each item (verse, stanza, paragraph) is spoken
- * separately so the screen can highlight it and Chrome does not cut long texts.
+ * Read-aloud with the device's own text-to-speech (Web Speech API). The app never picks a
+ * voice: it always speaks with the voice and engine set in the phone's settings
+ * ("Conversão de texto para voz" on Android, "Conteúdo Falado" on iPhone). Free, no account,
+ * nothing to download. One reading at a time for the whole app; each item (verse, stanza,
+ * paragraph) is spoken separately so the screen can highlight it and Chrome does not cut
+ * long texts.
  */
 
-export type SpeechVoice = {
-  uri: string;
-  name: string;
-  lang: string;
-  offline: boolean;
-  natural: boolean;
-  /** Who makes the voice, in plain words: Google, Microsoft, Apple, Samsung… */
-  engine: string;
-};
 export type SpeechStatus = "idle" | "playing" | "paused";
 
-const VOICE_KEY = "mamutes-voice";
 const RATE_KEY = "mamutes-voice-rate";
 export const SPEECH_RATES = [0.75, 1, 1.25, 1.5];
-const NATURAL = /natural|neural|online|enhanced|aprimorad|premium|wavenet|studio/i;
 // Long items are split near this size; some engines stop speaking after ~15 seconds.
 const CHUNK = 220;
 
@@ -38,11 +29,7 @@ const state = {
   status: "idle" as SpeechStatus,
   owner: null as string | null,
   item: -1,
-  voiceUri: "",
   rate: 1,
-  voices: [] as SpeechVoice[],
-  /** Android loads voices a moment after start; only then can "no voice" be trusted. */
-  voicesChecked: false,
 };
 let run: Run | null = null;
 let token = 0; // ignores callbacks from utterances that were cancelled
@@ -54,61 +41,13 @@ export const speechSupported = () =>
   "speechSynthesis" in window &&
   "SpeechSynthesisUtterance" in window;
 
-function loadVoices() {
-  if (!speechSupported()) return;
-  state.voices = window.speechSynthesis
-    .getVoices()
-    .filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("pt"))
-    .map((v) => ({
-      uri: v.voiceURI,
-      name: v.name,
-      lang: v.lang,
-      offline: v.localService,
-      natural: NATURAL.test(v.name),
-      engine: engineOf(v.name),
-    }))
-    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
-  if (state.voices.length) state.voicesChecked = true;
-  emit();
-}
-
-function engineOf(name: string) {
-  if (/google/i.test(name)) return "Google";
-  if (/microsoft/i.test(name)) return "Microsoft";
-  if (/samsung/i.test(name)) return "Samsung";
-  if (/apple|siri/i.test(name) || /iPhone|iPad|Mac/i.test(navigator.userAgent)) return "Apple";
-  return "Celular";
-}
-
-/** Plain-language description, like the voice lists of Bible apps: "Google · Offline no aparelho". */
-export function describeVoice(v: SpeechVoice) {
-  const quality = v.offline
-    ? "Offline no aparelho"
-    : v.natural || v.engine === "Google"
-      ? "Internet · Alta definição"
-      : "Precisa de internet";
-  return `${v.engine} · ${quality}`;
-}
-
-function score(v: SpeechVoice) {
-  return (/pt[-_]br/i.test(v.lang) ? 100 : 0) + (v.natural ? 50 : 0) + (v.offline ? 5 : 0);
-}
-
 if (speechSupported()) {
   try {
-    state.voiceUri = localStorage.getItem(VOICE_KEY) ?? "";
     const rate = Number(localStorage.getItem(RATE_KEY));
     if (SPEECH_RATES.includes(rate)) state.rate = rate;
   } catch {
     /* Defaults are fine. */
   }
-  loadVoices();
-  window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
-  window.setTimeout(() => {
-    loadVoices();
-    state.voicesChecked = true;
-    emit();
-  }, 2500);
 }
 
 /** Splits text into pieces short enough to be spoken reliably, at sentence breaks. */
@@ -132,15 +71,6 @@ export function splitForSpeech(text: string, max = CHUNK): string[] {
   return parts.filter(Boolean);
 }
 
-function chosenVoice() {
-  const all = window.speechSynthesis.getVoices();
-  return (
-    all.find((v) => v.voiceURI === state.voiceUri) ??
-    all.find((v) => v.voiceURI === state.voices[0]?.uri) ??
-    null
-  );
-}
-
 function speakCurrent() {
   if (!run) return;
   const chunk = run.chunks[run.pos];
@@ -157,9 +87,8 @@ function speakCurrent() {
   }
   const mine = ++token;
   const u = new SpeechSynthesisUtterance(chunk.text);
-  const voice = chosenVoice();
-  if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? "pt-BR";
+  // No voice is set on purpose: the phone's own engine and voice are used.
+  u.lang = "pt-BR";
   u.rate = state.rate;
   u.onend = () => {
     if (mine !== token || !run) return;
@@ -226,17 +155,6 @@ export function stopSpeech(owner?: string) {
   emit();
 }
 
-export function setSpeechVoice(uri: string) {
-  state.voiceUri = uri;
-  try {
-    localStorage.setItem(VOICE_KEY, uri);
-  } catch {
-    /* Keeps the choice for this visit. */
-  }
-  emit();
-  if (state.status === "playing") restartCurrent();
-}
-
 export function setSpeechRate(rate: number) {
   state.rate = rate;
   try {
@@ -245,25 +163,11 @@ export function setSpeechRate(rate: number) {
     /* Keeps the choice for this visit. */
   }
   emit();
-  if (state.status === "playing") restartCurrent();
-}
-
-function restartCurrent() {
-  token++;
-  window.speechSynthesis.cancel();
-  speakCurrent();
-}
-
-/** Plays a short sample with a voice so people can compare. */
-export function previewVoice(uri: string) {
-  if (!speechSupported()) return;
-  stopSpeech();
-  const voice = window.speechSynthesis.getVoices().find((v) => v.voiceURI === uri);
-  const u = new SpeechSynthesisUtterance("No princípio, Deus criou os céus e a terra.");
-  if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? "pt-BR";
-  u.rate = state.rate;
-  window.speechSynthesis.speak(u);
+  if (state.status === "playing") {
+    token++;
+    window.speechSynthesis.cancel();
+    speakCurrent();
+  }
 }
 
 export function useSpeech() {
@@ -275,6 +179,16 @@ export function useSpeech() {
     listeners.add(update);
     return () => void listeners.delete(update);
   }, []);
-  const voice = state.voices.find((v) => v.uri === state.voiceUri) ?? state.voices[0];
-  return { ...state, voice, supported };
+  return { ...state, supported };
+}
+
+/**
+ * Tries to open Android's "Conversão de texto para voz" settings. Many phones only allow this
+ * from native apps; returns false right away when it surely cannot work (iPhone, computer).
+ * The caller shows written steps if the page is still visible a moment later.
+ */
+export function openVoiceSettings(): boolean {
+  if (!/Android/i.test(navigator.userAgent)) return false;
+  window.location.href = "intent:#Intent;action=com.android.settings.TTS_SETTINGS;end";
+  return true;
 }
