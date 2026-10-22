@@ -95,6 +95,8 @@ function Devocional() {
         <div className="mb-3 flex justify-end">
           <ReadAloud
             id={`devocional:${day}`}
+            resumeKey={`devocional:${day}`}
+            resumeLabel={(i) => `parte ${i + 1}`}
             label="Ouvir devocional"
             items={[
               `${d.title}.`,

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, Music, Search } from "lucide-react";
 import { Page } from "@/components/Shell";
 import { TextSizeControl, useReadingSize } from "@/components/TextSize";
@@ -34,6 +34,19 @@ function Hinos() {
   const textSize = useReadingSize();
   // Item being read aloud: 0 is the title, then stanza and chorus alternate.
   const [speaking, setSpeaking] = useState<number | null>(null);
+  // A stanza or chorus the person tapped: the reading starts (or jumps) there.
+  const [playRequest, setPlayRequest] = useState<{ item: number; nonce: number } | null>(null);
+  const tapToRead = (item: number) => ({
+    role: "button" as const,
+    tabIndex: 0,
+    onClick: () => setPlayRequest({ item, nonce: Date.now() }),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setPlayRequest({ item, nonce: Date.now() });
+      }
+    },
+  });
 
   const filtered = useMemo(() => {
     const q = normalizeSearch(query);
@@ -89,6 +102,14 @@ function Hinos() {
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 <ReadAloud
                   id={`hino:${h}:${hymn.n}`}
+                  resumeKey={`hino:${h}:${hymn.n}`}
+                  resumeLabel={(i) => {
+                    if (i === 0) return "início";
+                    const stanza = Math.floor((i - 1) / (hymn.c ? 2 : 1)) + 1;
+                    return hymn.c && (i - 1) % 2 === 1
+                      ? `coro da estrofe ${stanza}`
+                      : `estrofe ${stanza}`;
+                  }}
                   label="Ouvir"
                   items={[
                     `${hymn.t}.`,
@@ -103,6 +124,7 @@ function Hinos() {
                       : `Estrofe ${stanza}`;
                   }}
                   onItem={setSpeaking}
+                  playRequest={playRequest}
                 />
                 <TextSizeControl size={textSize} />
               </div>
@@ -117,7 +139,11 @@ function Hinos() {
                     <p className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">
                       Estrofe {i + 1}
                     </p>
-                    <div className={speaking === stanzaItem ? `${reading} -mx-2 px-2 py-1` : ""}>
+                    <div
+                      {...tapToRead(stanzaItem)}
+                      aria-label={`Ouvir a partir da estrofe ${i + 1}`}
+                      className={`cursor-pointer rounded-xl hover:bg-secondary/40 ${speaking === stanzaItem ? `${reading} -mx-2 px-2 py-1` : ""}`}
+                    >
                       <p className="whitespace-pre-line font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">
                         {stanza}
                       </p>
@@ -125,7 +151,9 @@ function Hinos() {
                     {/* The chorus is sung after every stanza. */}
                     {hymn.c && (
                       <div
-                        className={`mt-5 rounded-xl border-l-4 border-gold bg-gold/10 px-4 py-3 ${speaking === stanzaItem + 1 ? "ring-1 ring-primary/60" : ""}`}
+                        {...tapToRead(stanzaItem + 1)}
+                        aria-label={`Ouvir a partir do coro da estrofe ${i + 1}`}
+                        className={`mt-5 cursor-pointer rounded-xl border-l-4 border-gold bg-gold/10 px-4 py-3 ${speaking === stanzaItem + 1 ? "ring-1 ring-primary/60" : ""}`}
                       >
                         <p className="mb-1 text-xs font-bold uppercase tracking-widest text-gold">
                           Coro

@@ -31,6 +31,11 @@ import {
 } from "@/lib/speech";
 import { isIOSDevice } from "@/lib/install";
 import {
+  clearReadingPosition,
+  getReadingPosition,
+  saveReadingPosition,
+} from "@/lib/reading-position";
+import {
   AI_VOICE,
   aiVoiceDownloaded,
   aiVoiceSupported,
@@ -62,6 +67,9 @@ export function ReadAloud({
   autoPlay = false,
   onAutoPlayed,
   describe,
+  resumeKey,
+  resumeLabel,
+  playRequest,
 }: {
   /** Unique per text, e.g. "biblia:NVI:40:1". */
   id: string;
@@ -78,21 +86,63 @@ export function ReadAloud({
   onAutoPlayed?: () => void;
   /** Text for the bottom bar, e.g. "Versículo 3 de 25". */
   describe?: (item: number) => string;
+  /**
+   * Remembers where the reading stopped under this key (e.g. "biblia:39:5"), so "Ouvir"
+   * continues from there after stopping, leaving the page or closing the app.
+   */
+  resumeKey?: string;
+  /** Short name of the place to continue from, e.g. "versículo 10". */
+  resumeLabel?: (item: number) => string;
+  /** Start reading at an item the person tapped (a new `nonce` each tap). */
+  playRequest?: { item: number; nonce: number } | null;
 }) {
   const speech = useSpeech();
   const active = speech.owner === id && speech.status !== "idle";
   const [voicesOpen, setVoicesOpen] = useState(false);
   const callbacks = useRef({ onItem, onEnd });
   callbacks.current = { onItem, onEnd };
+  // Where the last reading of this text stopped (null = start from the top).
+  const [saved, setSaved] = useState<number | null>(null);
+  useEffect(() => {
+    if (active) return;
+    const item = resumeKey ? getReadingPosition(resumeKey) : null;
+    setSaved(item !== null && item < items.length ? item : null);
+  }, [resumeKey, active, items.length]);
+
+  // Picking a verse in the selector (the "from" changing) wins over the remembered place.
+  const firstFrom = useRef(true);
+  useEffect(() => {
+    if (firstFrom.current) {
+      firstFrom.current = false;
+      return;
+    }
+    if (from > 0 && resumeKey) {
+      clearReadingPosition(resumeKey);
+      setSaved(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [from]);
 
   const start = (at = from) =>
     startSpeech(id, items, at, {
-      onItem: (i) => callbacks.current.onItem?.(i),
+      onItem: (i) => {
+        if (resumeKey) saveReadingPosition(resumeKey, i);
+        callbacks.current.onItem?.(i);
+      },
       onEnd: () => {
+        // Finished: next time this text starts from the top.
+        if (resumeKey) clearReadingPosition(resumeKey);
+        setSaved(null);
         callbacks.current.onItem?.(null);
         callbacks.current.onEnd?.();
       },
     });
+
+  // Tapping a verse/stanza reads from there, even while another part is being read.
+  useEffect(() => {
+    if (playRequest && items.length) start(playRequest.item);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playRequest?.nonce]);
 
   // With the AI voice chosen, start its engine while the person is still looking at the text.
   useEffect(() => {
@@ -123,14 +173,38 @@ export function ReadAloud({
   return (
     <>
       {!active && (
-        <div className="inline-flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => start()}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow"
-          >
-            <Volume2 className="h-5 w-5" /> {label}
-          </button>
+        <div className="inline-flex flex-wrap items-center gap-1.5">
+          {saved !== null ? (
+            <>
+              <button
+                type="button"
+                onClick={() => start(saved)}
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow"
+              >
+                <Play className="h-5 w-5" /> Continuar
+                {resumeLabel && <span className="font-semibold">({resumeLabel(saved)})</span>}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (resumeKey) clearReadingPosition(resumeKey);
+                  setSaved(null);
+                  start(0);
+                }}
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
+              >
+                <Volume2 className="h-4 w-4 text-primary" /> Do início
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => start()}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow"
+            >
+              <Volume2 className="h-5 w-5" /> {label}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setVoicesOpen(true)}

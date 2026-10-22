@@ -74,6 +74,8 @@ function ManualPage() {
                 {s.audio && <audio controls src={s.audio} className="w-full" />}
                 <ReadAloud
                   id={`manual:${s.id}`}
+                  resumeKey={`manual:${s.id}`}
+                  resumeLabel={(i) => `parte ${i + 1}`}
                   label="Ouvir este capítulo"
                   items={[`${s.title}.`, ...s.body.split(/\n\s*\n/)]}
                   describe={() => s.title}

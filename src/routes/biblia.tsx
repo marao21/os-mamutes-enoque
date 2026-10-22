@@ -105,6 +105,8 @@ function Biblia() {
   // Which chapter the verses on screen belong to (they arrive after the selectors change).
   const [loadedKey, setLoadedKey] = useState("");
   const [speakingVerse, setSpeakingVerse] = useState<number | null>(null);
+  // A verse the person tapped: the reading starts (or jumps) there.
+  const [playRequest, setPlayRequest] = useState<{ item: number; nonce: number } | null>(null);
   // Chapter whose reading just ended: once the next chapter's verses arrive, keep reading.
   const [continueAfter, setContinueAfter] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
@@ -608,6 +610,11 @@ function Biblia() {
               {status === "ok" && loadedKey && (
                 <ReadAloud
                   id={`biblia:${loadedKey}`}
+                  resumeKey={`biblia:${bookIdx}:${chapter}`}
+                  playRequest={playRequest}
+                  resumeLabel={(i) =>
+                    i === 0 ? "início" : `versículo ${verses[i - 1]?.verse ?? i}`
+                  }
                   label="Ouvir"
                   items={[`${book.pt}, capítulo ${chapter}.`, ...verses.map((v) => v.text)]}
                   from={selectedVerse > 1 ? selectedVerse : 0}
@@ -648,11 +655,24 @@ function Biblia() {
         )}
         {status === "ok" && (
           <div className="px-4 py-3 sm:px-5" style={{ fontSize: `${textSize.scale}rem` }}>
-            {verses.map((v) => (
+            <p className="pb-1 text-center text-xs text-muted-foreground">
+              Toque num versículo para ouvir a partir dele.
+            </p>
+            {verses.map((v, index) => (
               <p
                 key={v.verse}
                 id={`vers-${v.verse}`}
-                className={`grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-b border-border/50 py-3 last:border-b-0 ${speakingVerse === v.verse ? "rounded-lg bg-primary/15 px-2 ring-1 ring-primary/40" : selectedVerse === v.verse ? "rounded-lg bg-gold/15 px-2" : ""}`}
+                role="button"
+                tabIndex={0}
+                aria-label={`Ouvir a partir do versículo ${v.verse}`}
+                onClick={() => setPlayRequest({ item: index + 1, nonce: Date.now() })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setPlayRequest({ item: index + 1, nonce: Date.now() });
+                  }
+                }}
+                className={`grid cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-b border-border/50 py-3 transition-colors last:border-b-0 hover:bg-secondary/40 ${speakingVerse === v.verse ? "rounded-lg bg-primary/15 px-2 ring-1 ring-primary/40" : selectedVerse === v.verse ? "rounded-lg bg-gold/15 px-2" : ""}`}
               >
                 <span className="pt-1 text-sm font-bold leading-none text-primary">{v.verse}</span>
                 <span className="font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">
