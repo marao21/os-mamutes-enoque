@@ -7,7 +7,6 @@ import { Page } from "@/components/Shell";
 import { TextSizeControl, useReadingSize } from "@/components/TextSize";
 import { ReadAloud } from "@/components/ReadAloud";
 import { currentSpeechOwner, stopSpeech } from "@/lib/speech";
-import { clearReadingPosition } from "@/lib/reading-position";
 import {
   BOOKS,
   DEFAULT_VERSION,
@@ -112,9 +111,11 @@ function Biblia() {
   // Chapter whose reading just ended: once the next chapter's verses arrive, keep reading.
   const [continueAfter, setContinueAfter] = useState<string | null>(null);
 
-  // Changing the translation starts the chapter over: the reading stops right away, the
-  // remembered place is dropped and, if it was being read, it restarts at the top in the
-  // new translation as soon as it loads.
+  // Verse to continue from once the next text loads (same verse in another translation).
+  const [continueVerse, setContinueVerse] = useState<number | null>(null);
+
+  // Changing the translation keeps the place: if Romanos 1:5 was being read in NVI, the
+  // reading goes on from Romanos 1:5 in the new translation as soon as it loads.
   const firstVersion = useRef(true);
   useEffect(() => {
     if (firstVersion.current) {
@@ -122,9 +123,12 @@ function Biblia() {
       return;
     }
     const wasReading = currentSpeechOwner()?.startsWith("biblia:") ?? false;
+    const verse = speakingVerse;
     stopSpeech();
-    clearReadingPosition(`biblia:${bookIdx}:${chapter}`);
-    if (wasReading) setContinueAfter(loadedKey);
+    if (wasReading) {
+      setContinueVerse(verse);
+      setContinueAfter(loadedKey);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
@@ -658,7 +662,13 @@ function Biblia() {
                     next();
                   }}
                   autoPlay={continueAfter !== null && loadedKey !== continueAfter}
-                  onAutoPlayed={() => setContinueAfter(null)}
+                  autoPlayFrom={
+                    continueVerse ? verses.findIndex((v) => v.verse === continueVerse) + 1 : 0
+                  }
+                  onAutoPlayed={() => {
+                    setContinueAfter(null);
+                    setContinueVerse(null);
+                  }}
                 />
               )}
               <TextSizeControl size={textSize} />

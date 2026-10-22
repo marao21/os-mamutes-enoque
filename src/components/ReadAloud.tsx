@@ -70,6 +70,7 @@ export function ReadAloud({
   resumeKey,
   resumeLabel,
   playRequest,
+  autoPlayFrom = 0,
 }: {
   /** Unique per text, e.g. "biblia:NVI:40:1". */
   id: string;
@@ -93,6 +94,8 @@ export function ReadAloud({
   resumeKey?: string;
   /** Short name of the place to continue from, e.g. "versículo 10". */
   resumeLabel?: (item: number) => string;
+  /** Item where an automatic start begins (e.g. the same verse after changing translation). */
+  autoPlayFrom?: number;
   /** Start reading at an item the person tapped (a new `nonce` each tap). */
   playRequest?: { item: number; nonce: number } | null;
 }) {
@@ -159,7 +162,7 @@ export function ReadAloud({
   }, [active]);
   useEffect(() => {
     if (autoPlay && items.length) {
-      start(0);
+      start(autoPlayFrom);
       onAutoPlayed?.();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
