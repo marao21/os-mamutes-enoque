@@ -38,3 +38,14 @@ describe("bundled Bible translations", () => {
     expect(normalizeSearch("  Saudosa Lembrança ")).toBe("saudosa lembranca");
   });
 });
+
+describe("continuing in another translation", () => {
+  it("keeps the same verse, or the closest one before it", async () => {
+    const { nearestVerseItem } = await import("@/lib/bible");
+    const verses = [1, 2, 3, 4, 5, 6].map((verse) => ({ verse }));
+    expect(nearestVerseItem(verses, 5)).toBe(5);
+    expect(nearestVerseItem(verses.slice(0, 4), 5)).toBe(4); // chapter one verse shorter
+    expect(nearestVerseItem([{ verse: 1 }, { verse: 2 }, { verse: 24 }], 30)).toBe(3);
+    expect(nearestVerseItem([], 5)).toBe(0);
+  });
+});

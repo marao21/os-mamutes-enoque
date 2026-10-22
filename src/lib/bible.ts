@@ -433,3 +433,15 @@ export function getReadingPlan(kind: PlanKind, days: number, raw?: PlanRaw): Pla
     return { day: i + 1, label: labelOf(dayRefs), refs: dayRefs };
   });
 }
+
+/**
+ * Item (1 = first verse) to continue from in another translation: the same verse, or the
+ * closest one before it when that translation joins or numbers verses differently.
+ */
+export function nearestVerseItem(verses: { verse: number }[], verse: number) {
+  let item = 0;
+  verses.forEach((v, i) => {
+    if (v.verse <= verse) item = i + 1;
+  });
+  return item || (verses.length ? 1 : 0);
+}

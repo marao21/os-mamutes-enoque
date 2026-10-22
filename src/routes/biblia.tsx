@@ -10,6 +10,7 @@ import { currentSpeechOwner, stopSpeech } from "@/lib/speech";
 import {
   BOOKS,
   DEFAULT_VERSION,
+  nearestVerseItem,
   downloadCompleteBibleOffline,
   isBundledVersion,
   planName,
@@ -662,9 +663,7 @@ function Biblia() {
                     next();
                   }}
                   autoPlay={continueAfter !== null && loadedKey !== continueAfter}
-                  autoPlayFrom={
-                    continueVerse ? verses.findIndex((v) => v.verse === continueVerse) + 1 : 0
-                  }
+                  autoPlayFrom={continueVerse ? nearestVerseItem(verses, continueVerse) : 0}
                   onAutoPlayed={() => {
                     setContinueAfter(null);
                     setContinueVerse(null);
