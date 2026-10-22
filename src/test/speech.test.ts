@@ -109,6 +109,18 @@ describe("read aloud", () => {
     expect((spoken[0]!.voice as { voiceURI: string }).voiceURI).toBe("br-off");
   });
 
+  it("on Android always uses the phone's engine, since Chrome only lists languages there", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Linux; Android 14; 23078PND5G) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36",
+    );
+    const speech = await loadSpeech();
+    speech.setSpeechVoice("br-off");
+    speech.startSpeech("t", ["Paz do Senhor."]);
+    expect(spoken[0]!.voice).toBeNull();
+    expect(spoken[0]!.lang).toBe("pt-BR");
+    vi.restoreAllMocks();
+  });
+
   it("falls back to the phone's voice when the saved one disappeared", async () => {
     localStorage.setItem("mamutes-voice", "voz-de-outro-mecanismo");
     const speech = await loadSpeech();

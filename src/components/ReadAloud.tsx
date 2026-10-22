@@ -225,6 +225,9 @@ function VoicePicker({
   const reading = speech.status !== "idle";
   const [showSteps, setShowSteps] = useState(false);
   const ios = typeof navigator !== "undefined" && isIOSDevice(navigator);
+  // Chrome on Android lists languages, not voices, and always speaks with the phone's default
+  // engine (see Chromium's TtsPlatformImpl.java), so a voice list there would not change anything.
+  const android = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
   const choose = (uri: string) => {
     setSpeechVoice(uri);
     // While a text is being read it simply continues with the new voice.
@@ -255,7 +258,9 @@ function VoicePicker({
           <Mic className="h-6 w-6 text-primary" /> Vozes do narrador
         </DialogTitle>
         <p className="text-sm text-muted-foreground">
-          Toque numa voz para ouvir como ela fala. A escolhida fica marcada.
+          {android
+            ? "No Android, o app lê com a voz do mecanismo de voz do celular. Toque para ouvir."
+            : "Toque numa voz para ouvir como ela fala. A escolhida fica marcada."}
         </p>
 
         <ul className="space-y-2">
@@ -270,23 +275,24 @@ function VoicePicker({
                 </>
               }
               subtitle="A voz configurada no seu celular"
-              chosen={speech.voiceUri === SYSTEM_VOICE}
+              chosen={android || speech.voiceUri === SYSTEM_VOICE}
               icon={<Smartphone className="h-6 w-6 shrink-0 text-gold" />}
               onClick={() => choose(SYSTEM_VOICE)}
             />
           </li>
-          {speech.voices.map((v, i) => (
-            <li key={v.uri}>
-              <VoiceRow
-                title={`Voz ${i + 1}`}
-                subtitle={describeVoice(v)}
-                detail={v.name}
-                chosen={speech.voiceUri === v.uri}
-                icon={<Volume2 className="h-6 w-6 shrink-0 text-gold" />}
-                onClick={() => choose(v.uri)}
-              />
-            </li>
-          ))}
+          {!android &&
+            speech.voices.map((v, i) => (
+              <li key={v.uri}>
+                <VoiceRow
+                  title={`Voz ${i + 1}`}
+                  subtitle={describeVoice(v)}
+                  detail={v.name}
+                  chosen={speech.voiceUri === v.uri}
+                  icon={<Volume2 className="h-6 w-6 shrink-0 text-gold" />}
+                  onClick={() => choose(v.uri)}
+                />
+              </li>
+            ))}
         </ul>
 
         <div>
@@ -307,62 +313,95 @@ function VoicePicker({
           </div>
         </div>
 
-        <section className="space-y-3 rounded-xl border border-border bg-secondary/40 p-3">
-          <p className="text-sm font-semibold text-foreground">
-            Quer outras vozes, como as do Google?
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Elas vêm do mecanismo de voz do celular. Troque o mecanismo nas configurações e a lista
-            acima muda.
-          </p>
-          <button
-            type="button"
-            onClick={openSettings}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-semibold text-foreground"
-          >
-            <Settings className="h-5 w-5 text-primary" /> Abrir configurações de voz
-          </button>
-          {showSteps && (
-            <ol className="space-y-2 text-base text-foreground">
-              {ios ? (
-                <>
-                  <li>
-                    1. Abra os <b>Ajustes</b> do iPhone.
-                  </li>
-                  <li>
-                    2. <b>Acessibilidade</b> → <b>Conteúdo Falado</b> → <b>Vozes</b>.
-                  </li>
-                  <li>
-                    3. Toque em <b>Português</b> e baixe ou escolha a voz.
-                  </li>
-                </>
-              ) : (
-                <>
-                  <li>
-                    1. Abra as <b>Configurações</b> do celular.
-                  </li>
-                  <li>
-                    2. Na lupa lá em cima, escreva: <b>texto para voz</b>.
-                  </li>
-                  <li>
-                    3. Em <b>Mecanismo preferencial</b>, escolha <b>Google</b> (ou outro).
-                  </li>
-                </>
-              )}
+        {android ? (
+          <section className="space-y-3 rounded-xl border border-border bg-secondary/40 p-3">
+            <p className="text-base font-semibold text-foreground">
+              Para trocar a voz (por exemplo, pela do Google):
+            </p>
+            <ol className="space-y-3 text-base text-foreground">
+              <li>
+                <b>1.</b> Abra as <b>Configurações</b> do celular, escreva <b>texto para voz</b> na
+                lupa e entre em <b>Conversão de texto para voz</b>.
+              </li>
+              <li>
+                <b>2.</b> Em <b>Mecanismo preferencial</b>, escolha o que quiser (ex.: <b>Google</b>
+                ). Na engrenagem ⚙ ao lado dele, escolha a voz em <b>Português (Brasil)</b>.
+              </li>
+              <li className="rounded-lg bg-gold/10 p-2.5">
+                <b>3. Importante:</b> volte às <b>Configurações</b> → <b>Apps</b> → <b>Chrome</b> →{" "}
+                <b>Forçar parada</b>. O app roda dentro do Chrome, e o Chrome só passa a usar a voz
+                nova depois disso.
+              </li>
+              <li>
+                <b>4.</b> Abra o app de novo e toque em <b>Ouvir</b>.
+              </li>
             </ol>
-          )}
-          <p className="rounded-lg bg-gold/10 p-2.5 text-sm font-semibold text-foreground">
-            Importante: depois de trocar o mecanismo, <u>feche o app por completo</u> (tire da lista
-            de apps abertos) e abra de novo. Só assim as vozes novas aparecem.
-          </p>
-          <button
-            type="button"
-            onClick={refreshVoices}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-foreground"
-          >
-            <RefreshCw className="h-4 w-4" /> Atualizar lista de vozes
-          </button>
-        </section>
+            <button
+              type="button"
+              onClick={openSettings}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-semibold text-foreground"
+            >
+              <Settings className="h-5 w-5 text-primary" /> Tentar abrir as configurações de voz
+            </button>
+          </section>
+        ) : (
+          <section className="space-y-3 rounded-xl border border-border bg-secondary/40 p-3">
+            <p className="text-sm font-semibold text-foreground">
+              Quer outras vozes, como as do Google?
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Elas vêm do mecanismo de voz do celular. Troque o mecanismo nas configurações e a
+              lista acima muda.
+            </p>
+            <button
+              type="button"
+              onClick={openSettings}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-semibold text-foreground"
+            >
+              <Settings className="h-5 w-5 text-primary" /> Abrir configurações de voz
+            </button>
+            {showSteps && (
+              <ol className="space-y-2 text-base text-foreground">
+                {ios ? (
+                  <>
+                    <li>
+                      1. Abra os <b>Ajustes</b> do iPhone.
+                    </li>
+                    <li>
+                      2. <b>Acessibilidade</b> → <b>Conteúdo Falado</b> → <b>Vozes</b>.
+                    </li>
+                    <li>
+                      3. Toque em <b>Português</b> e baixe ou escolha a voz.
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li>
+                      1. Abra as <b>Configurações</b> do celular.
+                    </li>
+                    <li>
+                      2. Na lupa lá em cima, escreva: <b>texto para voz</b>.
+                    </li>
+                    <li>
+                      3. Em <b>Mecanismo preferencial</b>, escolha <b>Google</b> (ou outro).
+                    </li>
+                  </>
+                )}
+              </ol>
+            )}
+            <p className="rounded-lg bg-gold/10 p-2.5 text-sm font-semibold text-foreground">
+              Importante: depois de trocar o mecanismo, <u>feche o app por completo</u> (tire da
+              lista de apps abertos) e abra de novo. Só assim as vozes novas aparecem.
+            </p>
+            <button
+              type="button"
+              onClick={refreshVoices}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-foreground"
+            >
+              <RefreshCw className="h-4 w-4" /> Atualizar lista de vozes
+            </button>
+          </section>
+        )}
 
         <div className="flex gap-2 pt-1">
           {!reading && (

@@ -140,7 +140,10 @@ export function splitForSpeech(text: string, max = CHUNK): string[] {
 
 /** Applies the chosen voice; with none chosen the phone's own default voice is used. */
 function applyVoice(u: SpeechSynthesisUtterance, uri: string) {
-  const voice = uri ? window.speechSynthesis.getVoices().find((v) => v.voiceURI === uri) : null;
+  // Chrome on Android only offers languages, so a picked "voice" there means nothing.
+  const android = /Android/i.test(navigator.userAgent);
+  const voice =
+    uri && !android ? window.speechSynthesis.getVoices().find((v) => v.voiceURI === uri) : null;
   if (voice) u.voice = voice;
   u.lang = voice?.lang ?? "pt-BR";
   u.rate = state.rate;
