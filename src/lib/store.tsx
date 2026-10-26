@@ -124,7 +124,9 @@ type Ctx = {
   ready: boolean;
 };
 
-const C = createContext<Ctx | null>(null);
+// Keep a single context instance across hot reloads so Provider and consumers always match.
+const g = globalThis as unknown as { __mamutesStoreCtx?: React.Context<Ctx | null> };
+const C = g.__mamutesStoreCtx ?? (g.__mamutesStoreCtx = createContext<Ctx | null>(null));
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const raw = usePlanRaw();
