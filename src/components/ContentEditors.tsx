@@ -19,6 +19,7 @@ import { DEFAULT_ALARM, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-t
 import {
   TEXT_FIELDS,
   resetOverride,
+  moveSeason,
   useOverride,
   usePecadoSeasons,
   usePlanRaw,

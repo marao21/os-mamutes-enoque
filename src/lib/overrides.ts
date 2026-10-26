@@ -178,3 +178,16 @@ export function usePecadoSeasons(): PecadoSeason[] {
   if (Array.isArray(data) && data.length) return data;
   return [{ id: "romanos", name: "Romanos", subtitle: "2ª temporada", days: legacy }];
 }
+
+/** Moves a season to any position (0-based) so the leader can set the order freely. */
+export function moveSeason(
+  seasons: PecadoSeason[],
+  i: number,
+  pos: number
+): PecadoSeason[] {
+  const clamped = Math.max(0, Math.min(pos, seasons.length - 1));
+  const next = [...seasons];
+  const [it] = next.splice(i, 1);
+  if (it) next.splice(clamped, 0, it);
+  return next;
+}
