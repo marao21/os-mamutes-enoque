@@ -159,6 +159,7 @@ export function PecadoEditor() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">Posição:</span>
                 <Select
                   value={String(i + 1)}
                   onValueChange={(v) => moveTo(i, Number(v) - 1)}
