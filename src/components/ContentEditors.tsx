@@ -19,6 +19,7 @@ import { DEFAULT_ALARM, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-t
 import {
   TEXT_FIELDS,
   resetOverride,
+  moveSeason,
   useOverride,
   usePecadoSeasons,
   usePlanRaw,
@@ -104,17 +105,11 @@ export function PecadoEditor() {
   const updSeason = (i: number, p: Partial<PecadoSeason>) =>
     setSeasons(seasons.map((s, j) => (j === i ? { ...s, ...p } : s)));
   const move = (i: number, d: number) => {
-    const next = [...seasons];
-    const [it] = next.splice(i, 1);
-    if (it) next.splice(i + d, 0, it);
-    setSeasons(next);
+    setSeasons(moveSeason(seasons, i, i + d));
     setOpen(i + d);
   };
   const moveTo = (i: number, pos: number) => {
-    const next = [...seasons];
-    const [it] = next.splice(i, 1);
-    if (it) next.splice(pos, 0, it);
-    setSeasons(next);
+    setSeasons(moveSeason(seasons, i, pos));
     setOpen(pos);
   };
   return (
