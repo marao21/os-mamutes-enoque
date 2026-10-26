@@ -96,13 +96,13 @@ export function PecadoEditor() {
   }, [current]);
   const updSeason = (i: number, p: Partial<PecadoSeason>) =>
     setSeasons(seasons.map((s, j) => (j === i ? { ...s, ...p } : s)));
-  };
   const move = (i: number, d: number) => {
     const next = [...seasons];
     const [it] = next.splice(i, 1);
     next.splice(i + d, 0, it);
     setSeasons(next);
     setOpen(i + d);
+  };
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
