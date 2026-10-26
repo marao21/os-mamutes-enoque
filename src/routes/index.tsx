@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useMissions } from "@/lib/missions";
 import { useCustomPages } from "@/lib/content";
-import { usePecadoDays } from "@/lib/overrides";
+import { usePecadoSeasons } from "@/lib/overrides";
 import { useEffect, useState } from "react";
 import { Fragment } from "react";
 import { Page } from "@/components/Shell";
@@ -172,7 +172,7 @@ function Home() {
 }
 
 function PecadoCard() {
-  const days = usePecadoDays();
+  const days = usePecadoSeasons()[0]?.days ?? [];
   const [done, setDone] = useState<number[]>([]);
   useEffect(() => {
     try {
