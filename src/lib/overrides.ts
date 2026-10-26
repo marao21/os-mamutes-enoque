@@ -167,8 +167,9 @@ export function usePlanRaw(): PlanRaw {
 export type PecadoSeason = { id: string; name: string; subtitle?: string; days: PecadoDay[] };
 
 /** Checklist storage per season; the first (original) season keeps the legacy key. */
-export function pecadoStorageKey(id: string, index: number) {
-  return index === 0 ? "mamutes-pecado" : `mamutes-pecado-${id}`;
+// Progress is keyed by season id (Romanos keeps the original key) so reordering never loses marks.
+export function pecadoStorageKey(id: string, _index?: number) {
+  return id === "romanos" ? "mamutes-pecado" : `mamutes-pecado-${id}`;
 }
 
 export function usePecadoSeasons(): PecadoSeason[] {

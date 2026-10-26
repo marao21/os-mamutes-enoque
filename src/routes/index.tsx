@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useMissions } from "@/lib/missions";
 import { useCustomPages } from "@/lib/content";
-import { usePecadoSeasons } from "@/lib/overrides";
+import { usePecadoSeasons, pecadoStorageKey } from "@/lib/overrides";
 import { useEffect, useState } from "react";
 import { Fragment } from "react";
 import { Page } from "@/components/Shell";
@@ -172,15 +172,17 @@ function Home() {
 }
 
 function PecadoCard() {
-  const days = usePecadoSeasons()[0]?.days ?? [];
+  const first = usePecadoSeasons()[0];
+  const days = first?.days ?? [];
+  const key = pecadoStorageKey(first?.id ?? "romanos");
   const [done, setDone] = useState<number[]>([]);
   useEffect(() => {
     try {
-      setDone(JSON.parse(localStorage.getItem("mamutes-pecado") ?? "[]"));
+      setDone(JSON.parse(localStorage.getItem(key) ?? "[]"));
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [key]);
   return (
     <Link to="/pecado" className="home-tile transition-colors hover:border-primary">
       <ShieldCheck className="home-tile-icon text-gold" />

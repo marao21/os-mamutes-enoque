@@ -96,11 +96,21 @@ export function PecadoEditor() {
   }, [current]);
   const updSeason = (i: number, p: Partial<PecadoSeason>) =>
     setSeasons(seasons.map((s, j) => (j === i ? { ...s, ...p } : s)));
+  const move = (i: number, d: number) => {
+    const next = [...seasons];
+    const [it] = next.splice(i, 1);
+    if (it) next.splice(i + d, 0, it);
+    setSeasons(next);
+    setOpen(i + d);
+  };
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         Cada temporada aparece como um botão na aba Pecado, Aqui Não!. Toque em uma temporada para
         editar o nome e os dias dela.
+      </p>
+      <p className="text-xs text-muted-foreground">
+        A primeira temporada da lista é a que abre primeiro na aba e conta no card da Home.
       </p>
       {seasons.map((s, i) => (
         <div key={s.id} className="rounded-xl border border-border bg-card">
@@ -134,6 +144,19 @@ export function PecadoEditor() {
                   />
                 </div>
               </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" disabled={i === 0} onClick={() => move(i, -1)}>
+                  <ChevronDown className="h-4 w-4 rotate-180" /> Subir
+                </Button>
+                <Button variant="outline" size="sm" disabled={i === seasons.length - 1} onClick={() => move(i, 1)}>
+                  <ChevronDown className="h-4 w-4" /> Descer
+                </Button>
+                {i !== 0 && (
+                  <Button variant="outline" size="sm" onClick={() => move(i, -i)}>
+                    Tornar a primeira
+                  </Button>
+                )}
+              </div>
               <PecadoDaysEditor days={s.days} onChange={(days) => updSeason(i, { days })} />
               <Button
                 variant="outline"
@@ -158,10 +181,10 @@ export function PecadoEditor() {
         variant="outline"
         onClick={() => {
           setSeasons([
-            ...seasons,
             { id: `t${Date.now().toString(36)}`, name: "Nova temporada", days: [] },
+            ...seasons,
           ]);
-          setOpen(seasons.length);
+          setOpen(0);
         }}
       >
         <Plus className="h-4 w-4" /> Nova temporada

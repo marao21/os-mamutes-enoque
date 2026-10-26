@@ -31,16 +31,11 @@ function Pecado() {
   const seasons = usePecadoSeasons();
   const tx = useTexts();
   const [sel, setSel] = useState(0);
-  useEffect(() => {
-    const saved = Number(localStorage.getItem("mamutes-pecado-temporada"));
-    if (saved > 0) setSel(saved);
-  }, []);
   const idx = sel < seasons.length ? sel : 0;
   const season = seasons[idx]!;
   const DAYS = season.days;
   const pick = (i: number) => {
     setSel(i);
-    localStorage.setItem("mamutes-pecado-temporada", String(i));
   };
 
   return (
