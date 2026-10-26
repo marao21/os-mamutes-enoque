@@ -162,3 +162,18 @@ export function usePlanRaw(): PlanRaw {
   const { data } = useOverride<PlanRaw>("plan180");
   return Array.isArray(data) && data.length === 180 ? data : PLAN_180_RAW;
 }
+
+/** A "Pecado, Aqui Não!" season (e.g. Romanos, Salmos), each with its own days. */
+export type PecadoSeason = { id: string; name: string; subtitle?: string; days: PecadoDay[] };
+
+/** Checklist storage per season; the first (original) season keeps the legacy key. */
+export function pecadoStorageKey(id: string, index: number) {
+  return index === 0 ? "mamutes-pecado" : `mamutes-pecado-${id}`;
+}
+
+export function usePecadoSeasons(): PecadoSeason[] {
+  const { data } = useOverride<PecadoSeason[]>("pecado_seasons");
+  const legacy = usePecadoDays();
+  if (Array.isArray(data) && data.length) return data;
+  return [{ id: "romanos", name: "Romanos", subtitle: "2ª temporada", days: legacy }];
+}
