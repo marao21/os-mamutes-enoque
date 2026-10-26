@@ -3,6 +3,8 @@
  * Messages: { id, type: "predict" | "download" | "stored" | "remove", voiceId, text? }.
  */
 
+import { aiVoiceById, downloadExtraVoice, registerAiVoices } from "@/lib/ai-voices";
+
 type Scope = {
   importScripts?: unknown;
   onmessage: ((e: MessageEvent) => void) | null;
@@ -16,7 +18,11 @@ if (typeof scope.importScripts !== "function") scope.importScripts = () => {};
 
 type Lib = typeof import("@mintplex-labs/piper-tts-web");
 let lib: Promise<Lib> | null = null;
-const load = () => (lib ??= import("@mintplex-labs/piper-tts-web"));
+const load = () =>
+  (lib ??= import("@mintplex-labs/piper-tts-web").then((tts) => {
+    registerAiVoices(tts);
+    return tts;
+  }));
 
 // Requests run one at a time: the speech engine is not made to run two generations at once,
 // and doing so made each of them slower.
@@ -38,9 +44,12 @@ async function handle(e: MessageEvent) {
       const blob = await tts.predict({ text: text ?? "", voiceId });
       scope.postMessage({ id, ok: true, value: blob });
     } else if (type === "download") {
-      await tts.download(voiceId, (p) =>
-        scope.postMessage({ id, progress: { loaded: p.loaded, total: p.total } }),
-      );
+      const progress = (p: { loaded: number; total: number }) =>
+        scope.postMessage({ id, progress: { loaded: p.loaded, total: p.total } });
+      // Voices the library's mirror does not have are fetched from the official repository.
+      const extra = aiVoiceById(voiceId);
+      if (extra?.source) await downloadExtraVoice(extra, progress);
+      else await tts.download(voiceId, progress);
       scope.postMessage({ id, ok: true });
     } else if (type === "stored") {
       scope.postMessage({ id, ok: true, value: await tts.stored() });

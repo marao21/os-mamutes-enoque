@@ -227,6 +227,23 @@ describe("read aloud with the app's AI voice", () => {
     expect(synth.mock.calls.map((c) => c[0])).toEqual(["Um.", "Dois.", "Três."]);
   });
 
+  it("speaks with the chosen AI voice and drops audio made by the previous one", async () => {
+    const synth = vi.fn(async (text: string, _uri?: string) => new Blob([text]));
+    const { speech } = await loadWithAi(synth);
+    const { AI_VOICES } = await import("@/lib/ai-voice");
+    const other = AI_VOICES[1]!;
+
+    speech.startSpeech("t", ["Um."]);
+    await tick();
+    expect(synth.mock.calls[0]).toEqual(["Um.", AI_VOICES[0]!.uri]);
+
+    speech.setSpeechVoice(other.uri);
+    speech.startSpeech("t", ["Um."]);
+    await tick();
+    // The piece is generated again, because the saved audio was the other voice's.
+    expect(synth.mock.calls.at(-1)).toEqual(["Um.", other.uri]);
+  });
+
   it("falls back to the phone's voice if the AI voice cannot speak", async () => {
     const { speech } = await loadWithAi(async () => {
       throw new Error("not downloaded");

@@ -39,13 +39,15 @@ import {
   saveReadingPosition,
 } from "@/lib/reading-position";
 import {
-  AI_VOICE,
+  AI_VOICES,
+  type AiVoice,
   aiVoiceDownloaded,
   aiVoiceSupported,
   downloadAiVoice,
   isAiVoice,
   prewarmAiVoice,
   removeAiVoice,
+  storedAiVoices,
 } from "@/lib/ai-voice";
 
 /** "0,85x" with a word, so the number is easy to understand. */
@@ -155,7 +157,7 @@ export function ReadAloud({
   useEffect(() => {
     if (!isAiVoice(speech.voiceUri)) return;
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
-    idle(() => prewarmAiVoice());
+    idle(() => prewarmAiVoice(speech.voiceUri));
   }, [speech.voiceUri]);
 
   // With the AI voice, prepare the first pieces as soon as the text is on screen, so "Ouvir"
@@ -576,110 +578,145 @@ function VoicePicker({
   );
 }
 
-/** The app's own AI voice: download once (Wi-Fi), then offline and the same on every phone. */
+/** The app's own AI voices: download once (Wi-Fi), then offline and the same on every phone. */
 function AiVoiceCard({ onChoose }: { onChoose: (uri: string) => void }) {
-  const speech = useSpeech();
-  const [downloaded, setDownloaded] = useState<boolean | null>(null);
-  const [progress, setProgress] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState<string[] | null>(null);
+  const refresh = () => void storedAiVoices().then(setSaved);
 
   useEffect(() => {
     let alive = true;
-    void aiVoiceDownloaded().then((ok) => alive && setDownloaded(ok));
+    void storedAiVoices().then((uris) => alive && setSaved(uris));
     return () => {
       alive = false;
     };
   }, []);
 
-  if (!aiVoiceSupported() || downloaded === null) return null;
+  if (!aiVoiceSupported() || saved === null) return null;
+
+  return (
+    <section className="space-y-2 rounded-xl border-2 border-gold/50 bg-gold/5 p-3">
+      <p className="flex items-center gap-2 text-base font-bold text-foreground">
+        <Sparkles className="h-5 w-5 text-gold" /> Vozes de IA do app
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Vozes naturais, iguais em todo celular. Baixe uma vez (de preferência no Wi-Fi) e ela
+        funciona <b>sem internet</b>. Grátis.
+      </p>
+      <ul className="space-y-2">
+        {AI_VOICES.map((voice) => (
+          <li key={voice.uri}>
+            <AiVoiceItem
+              voice={voice}
+              downloaded={saved.includes(voice.uri)}
+              onChoose={onChoose}
+              onChanged={refresh}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** One AI voice: already on the phone (pick it, or delete it) or still to download. */
+function AiVoiceItem({
+  voice,
+  downloaded,
+  onChoose,
+  onChanged,
+}: {
+  voice: AiVoice;
+  downloaded: boolean;
+  onChoose: (uri: string) => void;
+  onChanged: () => void;
+}) {
+  const speech = useSpeech();
+  const [progress, setProgress] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  const chosen = speech.voiceUri === voice.uri;
 
   const download = async () => {
     setFailed(false);
     setProgress(0);
     try {
-      await downloadAiVoice(setProgress);
-      setDownloaded(true);
-      onChoose(AI_VOICE.uri);
+      await downloadAiVoice(voice, setProgress);
+      onChanged();
+      onChoose(voice.uri);
     } catch {
       // The model may be saved even if a later step failed: trust what is stored.
-      if (await aiVoiceDownloaded()) {
-        setDownloaded(true);
-        onChoose(AI_VOICE.uri);
+      if (await aiVoiceDownloaded(voice)) {
+        onChanged();
+        onChoose(voice.uri);
       } else setFailed(true);
     } finally {
       setProgress(null);
     }
   };
-  const chosen = speech.voiceUri === AI_VOICE.uri;
 
   if (downloaded)
     return (
       <div className="space-y-1">
         <VoiceRow
-          title={
-            <>
-              {AI_VOICE.name}
-              <span className="ml-2 rounded bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
-                Voz de IA do app
-              </span>
-            </>
-          }
-          subtitle="Offline · natural · igual em todo celular"
+          title={voice.name}
+          subtitle={`${voice.note} · funciona sem internet`}
           chosen={chosen}
           icon={<Sparkles className="h-6 w-6 shrink-0 text-gold" />}
-          onClick={() => onChoose(AI_VOICE.uri)}
+          onClick={() => onChoose(voice.uri)}
         />
         <button
           type="button"
           onClick={async () => {
-            if (!confirm("Apagar a voz de IA deste celular? Ela libera 63 MB.")) return;
-            await removeAiVoice();
+            if (!confirm(`Apagar a voz ${voice.name} deste celular? Libera ${voice.sizeMb} MB.`))
+              return;
+            await removeAiVoice(voice);
             if (chosen) setSpeechVoice(SYSTEM_VOICE);
-            setDownloaded(false);
+            onChanged();
           }}
           className="px-1 text-xs text-muted-foreground underline"
         >
-          Apagar a voz de IA do celular
+          Apagar a voz {voice.name} do celular
         </button>
       </div>
     );
 
-  return (
-    <section className="space-y-2 rounded-xl border-2 border-gold/50 bg-gold/5 p-3">
-      <p className="flex items-center gap-2 text-base font-bold text-foreground">
-        <Sparkles className="h-5 w-5 text-gold" /> Voz de IA do app ({AI_VOICE.name})
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Voz natural, igual em todo celular. Baixe uma vez ({AI_VOICE.sizeMb} MB, de preferência no
-        Wi-Fi) e ela funciona <b>sem internet</b>. Grátis.
-      </p>
-      {progress === null ? (
-        <button
-          type="button"
-          onClick={() => void download()}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground"
-        >
-          <Download className="h-5 w-5" /> Baixar voz ({AI_VOICE.sizeMb} MB)
-        </button>
-      ) : (
-        <div className="space-y-1.5" aria-live="polite">
-          <div className="h-3 overflow-hidden rounded-full bg-secondary">
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${Math.round(progress * 100)}%` }}
-            />
-          </div>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {progress < 0.95 ? `Baixando… ${Math.round(progress * 100)}%` : "Preparando a voz…"}
-          </p>
+  if (progress !== null)
+    return (
+      <div className="space-y-1.5" aria-live="polite">
+        <div className="h-3 overflow-hidden rounded-full bg-secondary">
+          <div
+            className="h-full rounded-full bg-primary transition-all"
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
         </div>
-      )}
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {progress < 0.95
+            ? `Baixando ${voice.name}… ${Math.round(progress * 100)}%`
+            : `Preparando a voz ${voice.name}…`}
+        </p>
+      </div>
+    );
+
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => void download()}
+        className="flex min-h-16 w-full items-center gap-3 rounded-xl bg-primary px-3 py-2 text-left text-base font-bold text-primary-foreground"
+      >
+        <Download className="h-6 w-6 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block">
+            Baixar a voz {voice.name} ({voice.sizeMb} MB)
+          </span>
+          <span className="block text-sm font-normal opacity-90">{voice.note}</span>
+        </span>
+      </button>
       {failed && (
         <p role="alert" className="text-sm text-destructive">
           Não foi possível baixar agora. Confira a internet e tente de novo.
         </p>
       )}
-    </section>
+    </div>
   );
 }

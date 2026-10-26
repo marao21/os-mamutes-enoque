@@ -1,21 +1,23 @@
 /**
- * The app's own AI voice (Piper, voice "Faber", Brazilian Portuguese, CC0 licence): runs on the
- * device, free, the same on every phone, and offline once downloaded. The voice model (~63 MB)
- * is kept by the library in the browser's private storage (OPFS); the speech engine files come
- * from cdnjs / jsDelivr and are kept offline by the service worker.
+ * The app's own AI voices (Piper, Brazilian Portuguese, CC0 licence): they run on the device,
+ * are free, sound the same on every phone, and work offline once downloaded. Each voice model
+ * (~60 MB) is kept by the library in the browser's private storage (OPFS); the speech engine
+ * files come from cdnjs / jsDelivr and are kept offline by the service worker.
  * The work runs in a Web Worker so generating speech never freezes the screen; the library is
- * loaded only when this voice is used, so it costs nothing to everyone else.
+ * loaded only when one of these voices is used, so it costs nothing to everyone else.
  */
 
-export const AI_VOICE = {
-  /** Value stored as the chosen voice. */
-  uri: "ai:pt_BR-faber-medium",
-  id: "pt_BR-faber-medium",
-  name: "Faber",
-  sizeMb: 63,
-};
+import {
+  AI_VOICE,
+  AI_VOICES,
+  type AiVoice,
+  aiVoiceByUri,
+  downloadExtraVoice,
+  registerAiVoices,
+} from "@/lib/ai-voices";
 
-export const isAiVoice = (uri: string) => uri === AI_VOICE.uri;
+export { AI_VOICE, AI_VOICES, aiVoiceByUri, isAiVoice } from "@/lib/ai-voices";
+export type { AiVoice } from "@/lib/ai-voices";
 
 export function aiVoiceSupported() {
   return (
@@ -71,6 +73,7 @@ function getWorker(): Worker | null {
 /** Runs a request in the worker, or on the main thread if workers are not available. */
 async function call<T>(
   type: Request,
+  voiceId: string,
   text?: string,
   onProgress?: (p: { loaded: number; total: number }) => void,
 ): Promise<T> {
@@ -79,65 +82,78 @@ async function call<T>(
     const id = nextId++;
     return new Promise<T>((resolve, reject) => {
       pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress });
-      w.postMessage({ id, type, voiceId: AI_VOICE.id, text });
+      w.postMessage({ id, type, voiceId, text });
     });
   }
   const tts = await import("@mintplex-labs/piper-tts-web");
-  if (type === "predict")
-    return (await tts.predict({ text: text ?? "", voiceId: AI_VOICE.id })) as T;
-  if (type === "download") return (await tts.download(AI_VOICE.id, onProgress)) as T;
+  registerAiVoices(tts);
+  if (type === "predict") return (await tts.predict({ text: text ?? "", voiceId })) as T;
+  if (type === "download") {
+    const extra = AI_VOICES.find((v) => v.id === voiceId && v.source);
+    if (extra) return (await downloadExtraVoice(extra, onProgress)) as T;
+    return (await tts.download(voiceId, onProgress)) as T;
+  }
   if (type === "stored") return (await tts.stored()) as T;
-  return (await tts.remove(AI_VOICE.id)) as T;
+  return (await tts.remove(voiceId)) as T;
 }
 
-export async function aiVoiceDownloaded(): Promise<boolean> {
-  if (!aiVoiceSupported()) return false;
+/** Which AI voices are already saved on this phone, by `uri`. */
+export async function storedAiVoices(): Promise<string[]> {
+  if (!aiVoiceSupported()) return [];
   try {
-    return (await call<string[]>("stored")).includes(AI_VOICE.id);
+    const ids = await call<string[]>("stored", AI_VOICE.id);
+    return AI_VOICES.filter((v) => ids.includes(v.id)).map((v) => v.uri);
   } catch {
-    return false;
+    return [];
   }
 }
 
+export async function aiVoiceDownloaded(voice: AiVoice = AI_VOICE): Promise<boolean> {
+  return (await storedAiVoices()).includes(voice.uri);
+}
+
 /**
- * Downloads the voice and prepares the engine by speaking a short word once, so every file it
+ * Downloads a voice and prepares the engine by speaking a short word once, so every file it
  * needs is saved on the phone. `onProgress` receives 0..1.
  */
-export async function downloadAiVoice(onProgress: (fraction: number) => void) {
+export async function downloadAiVoice(voice: AiVoice, onProgress: (fraction: number) => void) {
   try {
     await navigator.storage?.persist?.();
   } catch {
     /* Persistent storage is optional. */
   }
-  await call("download", undefined, (p) => {
+  await call("download", voice.id, undefined, (p) => {
     if (p.total) onProgress(Math.min(0.95, (p.loaded / p.total) * 0.95));
   });
   // Warming the engine up saves its files for offline use; if it hiccups (e.g. the app is
   // updating at that moment) the voice is still downloaded and warms up on first use.
-  await synthesizeAi("Pronto.").catch(() => {});
+  await synthesizeAi("Pronto.", voice.uri).catch(() => {});
   onProgress(1);
 }
 
-export async function removeAiVoice() {
-  await call("remove");
+export async function removeAiVoice(voice: AiVoice) {
+  await call("remove", voice.id);
 }
 
-/** Generates speech audio (WAV) for a piece of text. */
-export function synthesizeAi(text: string): Promise<Blob> {
-  return call<Blob>("predict", text);
+/** Generates speech audio (WAV) for a piece of text, with the chosen AI voice. */
+export function synthesizeAi(text: string, uri?: string): Promise<Blob> {
+  const voice = (uri && aiVoiceByUri(uri)) || AI_VOICE;
+  return call<Blob>("predict", voice.id, text);
 }
 
-let warmed: Promise<unknown> | null = null;
+let warmedUri: string | null = null;
 
 /**
  * Starts the speech engine in the background (it takes a few seconds the first time), so
  * "Ouvir" answers quickly. Does nothing if the voice was never downloaded.
  */
-export function prewarmAiVoice() {
-  if (warmed || !aiVoiceSupported()) return;
-  warmed = aiVoiceDownloaded()
-    .then((ok) => (ok ? synthesizeAi("Olá.") : null))
+export function prewarmAiVoice(uri: string = AI_VOICE.uri) {
+  const voice = aiVoiceByUri(uri);
+  if (!voice || warmedUri === voice.uri || !aiVoiceSupported()) return;
+  warmedUri = voice.uri;
+  void aiVoiceDownloaded(voice)
+    .then((ok) => (ok ? synthesizeAi("Olá.", voice.uri) : null))
     .catch(() => {
-      warmed = null;
+      warmedUri = null;
     });
 }

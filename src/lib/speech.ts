@@ -316,7 +316,7 @@ function pumpAi() {
   const job = aiQueue.shift();
   if (!job) return;
   aiBusy = true;
-  synthesizeAi(job.text)
+  synthesizeAi(job.text, state.voiceUri)
     .then((blob) => {
       aiReady.add(job.text);
       job.resolve(URL.createObjectURL(blob));
@@ -373,6 +373,14 @@ function dropQueuedAi(keep?: Set<string>) {
     aiCache.delete(job.text);
     job.reject(new Error("cancelado"));
   }
+}
+
+/** Audio already generated belongs to the old voice, so it is thrown away. */
+function dropAiAudio() {
+  dropQueuedAi();
+  for (const clip of aiCache.values()) void clip.then(URL.revokeObjectURL, () => {});
+  aiCache.clear();
+  aiReady.clear();
 }
 
 /**
@@ -504,6 +512,7 @@ function restartCurrent() {
 }
 
 export function setSpeechVoice(uri: string) {
+  if (uri !== state.voiceUri) dropAiAudio();
   state.voiceUri = uri;
   try {
     localStorage.setItem(VOICE_KEY, uri);
@@ -546,7 +555,7 @@ export function previewVoice(uri: string) {
     const audio = audioEl();
     audio.src = SILENCE;
     void safePlay(audio);
-    void synthesizeAi("No princípio, Deus criou os céus e a terra.").then((blob) => {
+    void synthesizeAi("No princípio, Deus criou os céus e a terra.", uri).then((blob) => {
       audio.src = URL.createObjectURL(blob);
       audio.playbackRate = state.rate;
       void safePlay(audio);
