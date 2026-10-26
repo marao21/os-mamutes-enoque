@@ -113,7 +113,7 @@ export const ADMIN_GROUPS: { title: string; sections: AdminSection[] }[] = [
       {
         id: "pecado",
         label: "Pecado, Aqui Não!",
-        description: "Leituras dos 21 dias",
+        description: "Temporadas e leituras de cada dia",
         Icon: ShieldCheck,
         render: () => <PecadoEditor />,
       },
