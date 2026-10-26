@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Shell";
 import { TextSizeControl, useReadingSize } from "@/components/TextSize";
 import { ReadAloud } from "@/components/ReadAloud";
+import { BookPicker } from "@/components/BookPicker";
 import { currentSpeechOwner, stopSpeech } from "@/lib/speech";
 import { getPlanSpot, savePlanSpot } from "@/lib/plan-position";
 import {
@@ -419,26 +420,19 @@ function Biblia() {
           Escolha a passagem
         </p>
         <div className="grid grid-cols-3 gap-2">
-          <label className="col-span-3 min-w-0">
+          <div className="col-span-3 min-w-0">
             <span className="mb-1 block text-xs text-muted-foreground">Livro</span>
-            <select
-              aria-label="Livro"
-              className={`${sel} w-full`}
-              value={bookIdx}
-              onChange={(e) => {
-                setBookIdx(Number(e.target.value));
+            <BookPicker
+              bookIdx={bookIdx}
+              className={sel}
+              onPick={(book) => {
+                setBookIdx(book);
                 setChapter(1);
                 setSelectedVerse(1);
                 setShouldScrollToVerse(false);
               }}
-            >
-              {BOOKS.map((b, i) => (
-                <option key={b.en} value={i}>
-                  {b.pt}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
           <label>
             <span className="mb-1 block text-xs text-muted-foreground">Capítulo</span>
             <select
