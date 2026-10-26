@@ -23,7 +23,14 @@ export type SpeechStatus = "idle" | "playing" | "paused";
 
 const VOICE_KEY = "mamutes-voice";
 const RATE_KEY = "mamutes-voice-rate";
-export const SPEECH_RATES = [0.75, 1, 1.25, 1.5];
+/** Fine speed control: 0.50x to 1.50x in steps of 0.05 (1 = the voice's normal speed). */
+export const RATE_MIN = 0.5;
+export const RATE_MAX = 1.5;
+export const RATE_STEP = 0.05;
+export const clampRate = (rate: number) =>
+  Number(
+    Math.min(RATE_MAX, Math.max(RATE_MIN, Math.round(rate / RATE_STEP) * RATE_STEP)).toFixed(2),
+  );
 /** Empty voice = the phone's own default voice and engine. */
 export const SYSTEM_VOICE = "";
 const NATURAL = /natural|neural|online|enhanced|aprimorad|premium|wavenet|studio/i;
@@ -161,7 +168,7 @@ if (speechSupported()) {
   try {
     state.voiceUri = localStorage.getItem(VOICE_KEY) ?? SYSTEM_VOICE;
     const rate = Number(localStorage.getItem(RATE_KEY));
-    if (SPEECH_RATES.includes(rate)) state.rate = rate;
+    if (Number.isFinite(rate) && rate > 0) state.rate = clampRate(rate);
   } catch {
     /* Defaults are fine. */
   }
@@ -507,7 +514,10 @@ export function setSpeechVoice(uri: string) {
   if (state.status === "playing") restartCurrent();
 }
 
-export function setSpeechRate(rate: number) {
+let rateRestart: ReturnType<typeof setTimeout> | undefined;
+
+export function setSpeechRate(value: number) {
+  const rate = clampRate(value);
   state.rate = rate;
   try {
     localStorage.setItem(RATE_KEY, String(rate));
@@ -517,8 +527,15 @@ export function setSpeechRate(rate: number) {
   emit();
   if (state.status !== "playing") return;
   // The AI voice just changes the playback speed of the clip that is playing.
-  if (isAiVoice(state.voiceUri) && aiAudio) aiAudio.playbackRate = rate;
-  else restartCurrent();
+  if (isAiVoice(state.voiceUri) && aiAudio) {
+    aiAudio.playbackRate = rate;
+    return;
+  }
+  // The phone's voice has to restart the piece; wait until the slider stops moving.
+  clearTimeout(rateRestart);
+  rateRestart = setTimeout(() => {
+    if (state.status === "playing") restartCurrent();
+  }, 400);
 }
 
 /** Plays a short sample with a voice (empty = the phone's default) so people can compare. */

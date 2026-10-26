@@ -136,6 +136,17 @@ describe("read aloud", () => {
     expect(speech.openVoiceSettings()).toBe(false);
   });
 
+  it("adjusts speed finely, in 5% steps between 0,50x and 1,50x", async () => {
+    const speech = await loadSpeech();
+    expect(speech.clampRate(0.87)).toBe(0.85);
+    expect(speech.clampRate(0.3)).toBe(0.5);
+    expect(speech.clampRate(2)).toBe(1.5);
+    speech.setSpeechRate(1 - 0.05 * 3);
+    speech.startSpeech("t", ["Paz."]);
+    expect(spoken[0]!.rate).toBe(0.85);
+    expect(localStorage.getItem("mamutes-voice-rate")).toBe("0.85");
+  });
+
   it("splits long paragraphs at sentence breaks", async () => {
     const speech = await loadSpeech();
     const text = "Primeira frase bem longa. ".repeat(20);

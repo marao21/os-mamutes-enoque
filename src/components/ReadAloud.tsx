@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
-  SPEECH_RATES,
+  RATE_MAX,
+  RATE_MIN,
+  RATE_STEP,
   SYSTEM_VOICE,
   describeVoice,
   openVoiceSettings,
@@ -46,12 +48,13 @@ import {
   removeAiVoice,
 } from "@/lib/ai-voice";
 
-const RATE_LABELS: Record<number, string> = {
-  0.75: "Devagar",
-  1: "Normal",
-  1.25: "Rápido",
-  1.5: "Bem rápido",
-};
+/** "0,85x" with a word, so the number is easy to understand. */
+function rateLabel(rate: number) {
+  const text = `${rate.toFixed(2).replace(".", ",")}x`;
+  if (rate < 0.95) return `${text} · mais devagar`;
+  if (rate > 1.05) return `${text} · mais rápido`;
+  return `${text} · normal`;
+}
 
 /**
  * "Ouvir" and "Voz" buttons for a text made of items (verses, stanzas, paragraphs). It reads
@@ -411,17 +414,50 @@ function VoicePicker({
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             Velocidade
           </p>
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            {SPEECH_RATES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setSpeechRate(r)}
-                className={`h-12 whitespace-nowrap rounded-xl text-base font-bold ${speech.rate === r ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}
-              >
-                {RATE_LABELS[r] ?? `${r}x`}
-              </button>
-            ))}
+          <p className="mb-2 text-center text-lg font-bold text-foreground" aria-live="polite">
+            {rateLabel(speech.rate)}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSpeechRate(speech.rate - RATE_STEP)}
+              disabled={speech.rate <= RATE_MIN}
+              aria-label="Mais devagar"
+              className="flex h-12 w-14 shrink-0 items-center justify-center rounded-xl border border-border text-2xl font-bold text-foreground disabled:opacity-30"
+            >
+              −
+            </button>
+            <input
+              type="range"
+              min={RATE_MIN}
+              max={RATE_MAX}
+              step={RATE_STEP}
+              value={speech.rate}
+              onChange={(e) => setSpeechRate(Number(e.target.value))}
+              aria-label="Velocidade da leitura"
+              className="h-12 min-w-0 flex-1 accent-primary"
+            />
+            <button
+              type="button"
+              onClick={() => setSpeechRate(speech.rate + RATE_STEP)}
+              disabled={speech.rate >= RATE_MAX}
+              aria-label="Mais rápido"
+              className="flex h-12 w-14 shrink-0 items-center justify-center rounded-xl border border-border text-2xl font-bold text-foreground disabled:opacity-30"
+            >
+              +
+            </button>
+          </div>
+          <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+            <span>Devagar</span>
+            <button
+              type="button"
+              onClick={() => setSpeechRate(1)}
+              disabled={Math.abs(speech.rate - 1) < 0.01}
+              className="rounded-lg px-2 py-1 font-semibold text-primary underline disabled:no-underline disabled:opacity-40"
+            >
+              Voltar ao normal
+            </button>
+            <span>Rápido</span>
           </div>
         </div>
 
