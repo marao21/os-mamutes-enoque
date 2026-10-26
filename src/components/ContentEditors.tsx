@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,14 +10,14 @@ import { DEFAULT_STATIONS, useStations, type Station } from "@/lib/radio";
 import { PLAN_180_RAW } from "@/lib/plan-data";
 import { DEFAULT_ALARM, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-timer";
 import {
-  DEFAULT_PECADO,
   TEXT_FIELDS,
   resetOverride,
   useOverride,
-  usePecadoDays,
+  usePecadoSeasons,
   usePlanRaw,
   useSaveOverride,
   type PecadoDay,
+  type PecadoSeason,
   type PlanRaw,
 } from "@/lib/overrides";
 
@@ -87,15 +87,111 @@ export function TextsEditor() {
 }
 
 export function PecadoEditor() {
-  const current = usePecadoDays();
+  const current = usePecadoSeasons();
   const save = useSaveOverride();
-  const reset = useResetter("pecado_days");
-  const [days, setDays] = useState<PecadoDay[]>(current);
+  const [seasons, setSeasons] = useState<PecadoSeason[]>(current);
+  const [open, setOpen] = useState<number | null>(null);
   useEffect(() => {
-    setDays(current);
+    setSeasons(current);
   }, [current]);
+  const updSeason = (i: number, p: Partial<PecadoSeason>) =>
+    setSeasons(seasons.map((s, j) => (j === i ? { ...s, ...p } : s)));
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Cada temporada aparece como um botão na aba Pecado, Aqui Não!. Toque em uma temporada para
+        editar o nome e os dias dela.
+      </p>
+      {seasons.map((s, i) => (
+        <div key={s.id} className="rounded-xl border border-border bg-card">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-2 p-3 text-left"
+            onClick={() => setOpen(open === i ? null : i)}
+            aria-expanded={open === i}
+          >
+            <span>
+              <span className="block font-display text-lg uppercase text-gold">
+                {s.name || "Sem nome"}
+              </span>
+              <span className="text-xs text-muted-foreground">{s.days.length} dias</span>
+            </span>
+            <ChevronDown className={`h-5 w-5 transition-transform ${open === i ? "rotate-180" : ""}`} />
+          </button>
+          {open === i && (
+            <div className="space-y-3 border-t border-border p-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <Label className="text-xs">Nome da temporada (aparece no botão)</Label>
+                  <Input value={s.name} onChange={(e) => updSeason(i, { name: e.target.value })} />
+                </div>
+                <div>
+                  <Label className="text-xs">Subtítulo (opcional)</Label>
+                  <Input
+                    value={s.subtitle ?? ""}
+                    placeholder="ex.: 3ª temporada"
+                    onChange={(e) => updSeason(i, { subtitle: e.target.value })}
+                  />
+                </div>
+              </div>
+              <PecadoDaysEditor days={s.days} onChange={(days) => updSeason(i, { days })} />
+              <Button
+                variant="outline"
+                className="text-destructive"
+                onClick={() => {
+                  if (seasons.length === 1) {
+                    toast.error("Precisa ter pelo menos uma temporada");
+                    return;
+                  }
+                  if (!confirm(`Apagar a temporada "${s.name}"?`)) return undefined;
+                  setSeasons(seasons.filter((_, j) => j !== i));
+                  setOpen(null);
+                }}
+              >
+                <Trash2 className="h-4 w-4" /> Apagar temporada
+              </Button>
+            </div>
+          )}
+        </div>
+      ))}
+      <Button
+        variant="outline"
+        onClick={() => {
+          setSeasons([
+            ...seasons,
+            { id: `t${Date.now().toString(36)}`, name: "Nova temporada", days: [] },
+          ]);
+          setOpen(seasons.length);
+        }}
+      >
+        <Plus className="h-4 w-4" /> Nova temporada
+      </Button>
+      <Button
+        className="w-full"
+        onClick={async () => {
+          try {
+            await save("pecado_seasons", seasons);
+            toast.success("Temporadas salvas");
+          } catch (e) {
+            toast.error((e as Error).message);
+          }
+        }}
+      >
+        Salvar temporadas
+      </Button>
+    </div>
+  );
+}
+
+function PecadoDaysEditor({
+  days,
+  onChange,
+}: {
+  days: PecadoDay[];
+  onChange: (d: PecadoDay[]) => void;
+}) {
   const upd = (i: number, p: Partial<PecadoDay>) =>
-    setDays(days.map((d, j) => (j === i ? { ...d, ...p } : d)));
+    onChange(days.map((d, j) => (j === i ? { ...d, ...p } : d)));
   return (
     <div className="space-y-3">
       <div className="rounded-xl border border-gold bg-card p-3 text-sm text-muted-foreground">
@@ -126,7 +222,7 @@ export function PecadoEditor() {
               size="icon"
               variant="ghost"
               aria-label="Remover dia"
-              onClick={() => setDays(days.filter((_, j) => j !== i))}
+              onClick={() => onChange(days.filter((_, j) => j !== i))}
             >
               <Trash2 className="h-4 w-4" />
             </Button>
@@ -188,27 +284,12 @@ export function PecadoEditor() {
       ))}
       <Button
         variant="outline"
-        onClick={() => setDays([...days, { ref: "Romanos ", chapter: 1, tema: "", verse: 1 }])}
+        onClick={() =>
+          onChange([...days, { ref: "", chapter: 1, tema: "", verse: 1, book: days.at(-1)?.book ?? 44 }])
+        }
       >
         <Plus className="h-4 w-4" /> Adicionar dia
       </Button>
-      <div className="flex gap-2">
-        <Button
-          onClick={async () => {
-            try {
-              await save("pecado_days", days);
-              toast.success("Dias salvos");
-            } catch (e) {
-              toast.error((e as Error).message);
-            }
-          }}
-        >
-          Salvar dias
-        </Button>
-        <Button variant="outline" onClick={reset}>
-          Restaurar original ({DEFAULT_PECADO.length} dias)
-        </Button>
-      </div>
     </div>
   );
 }

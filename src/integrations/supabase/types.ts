@@ -98,9 +98,9 @@ export type Database = {
           content_blocks: Json | null
           created_at: string
           id: string
+          layout: string
           position: number
           published: boolean
-          layout: string
           show_in_menu: boolean
           slug: string
           title: string
@@ -113,9 +113,9 @@ export type Database = {
           content_blocks?: Json | null
           created_at?: string
           id?: string
+          layout?: string
           position?: number
           published?: boolean
-          layout?: string
           show_in_menu?: boolean
           slug: string
           title: string
@@ -128,9 +128,9 @@ export type Database = {
           content_blocks?: Json | null
           created_at?: string
           id?: string
+          layout?: string
           position?: number
           published?: boolean
-          layout?: string
           show_in_menu?: boolean
           slug?: string
           title?: string
