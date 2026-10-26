@@ -120,6 +120,8 @@ type Ctx = {
   toggle: (day: number) => void;
   choosePlan: (kind: PlanKind, days: number) => void;
   restart: () => void;
+  /** False until the saved plan was read from the device (the first render uses a default). */
+  ready: boolean;
 };
 
 const C = createContext<Ctx | null>(null);
@@ -181,6 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }));
     },
     restart: () => update({ start: isoDay(), done: [] }),
+    ready: restored,
   };
 
   return <C.Provider value={value}>{children}</C.Provider>;

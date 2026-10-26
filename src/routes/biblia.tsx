@@ -7,6 +7,7 @@ import { Page } from "@/components/Shell";
 import { TextSizeControl, useReadingSize } from "@/components/TextSize";
 import { ReadAloud } from "@/components/ReadAloud";
 import { currentSpeechOwner, stopSpeech } from "@/lib/speech";
+import { getPlanSpot, savePlanSpot } from "@/lib/plan-position";
 import {
   BOOKS,
   DEFAULT_VERSION,
@@ -89,11 +90,17 @@ function readSavedBibleReading(): { version: string; bookIdx: number; chapter: n
 
 function Biblia() {
   const { day, b, c, v: startVerse } = Route.useSearch();
-  const { plan: readingPlan, kind, days } = useStore();
+  const { plan: readingPlan, kind, days, ready: planReady } = useStore();
   const textSize = useReadingSize();
   const tx = useTexts();
   const today = day ? readingPlan[day - 1] : undefined;
-  const start = today?.refs[0];
+  const planKey = `${kind}-${days}`;
+  // Opening a plan day goes back to the chapter where the person stopped in that day.
+  const spot = day ? getPlanSpot(planKey, day) : null;
+  const resumeRef = spot
+    ? today?.refs.find((r) => BOOKS.indexOf(r.book) === spot.b && r.chapter === spot.c)
+    : undefined;
+  const start = resumeRef ?? today?.refs[0];
   const startBookIdx = start ? BOOKS.indexOf(start.book) : undefined;
   const startChapter = start?.chapter;
   const savedReading = readSavedBibleReading();
@@ -310,6 +317,15 @@ function Biblia() {
 
   const navigate = Route.useNavigate();
   const fullPlan = readingPlan;
+  // Remember the chapter of the plan day being read, to come back to it later.
+  useEffect(() => {
+    if (!day || !today || !planReady) return;
+    const inDay = today.refs.some(
+      (r) => BOOKS.indexOf(r.book) === bookIdx && r.chapter === chapter,
+    );
+    if (inDay) savePlanSpot(planKey, day, { b: bookIdx, c: chapter });
+  }, [day, today, planKey, bookIdx, chapter, planReady]);
+
   const pos = today
     ? today.refs.findIndex((r) => BOOKS.indexOf(r.book) === bookIdx && r.chapter === chapter)
     : -1;

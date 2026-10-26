@@ -18,7 +18,14 @@ type Lib = typeof import("@mintplex-labs/piper-tts-web");
 let lib: Promise<Lib> | null = null;
 const load = () => (lib ??= import("@mintplex-labs/piper-tts-web"));
 
-scope.onmessage = async (e: MessageEvent) => {
+// Requests run one at a time: the speech engine is not made to run two generations at once,
+// and doing so made each of them slower.
+let chain: Promise<void> = Promise.resolve();
+scope.onmessage = (e: MessageEvent) => {
+  chain = chain.then(() => handle(e));
+};
+
+async function handle(e: MessageEvent) {
   const { id, type, voiceId, text } = e.data as {
     id: number;
     type: "predict" | "download" | "stored" | "remove";
@@ -44,4 +51,4 @@ scope.onmessage = async (e: MessageEvent) => {
   } catch (error) {
     scope.postMessage({ id, ok: false, error: String(error) });
   }
-};
+}

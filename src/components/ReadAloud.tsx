@@ -27,6 +27,7 @@ import {
   setSpeechVoice,
   startSpeech,
   stopSpeech,
+  preloadSpeech,
   useSpeech,
 } from "@/lib/speech";
 import { isIOSDevice } from "@/lib/install";
@@ -153,6 +154,15 @@ export function ReadAloud({
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
     idle(() => prewarmAiVoice());
   }, [speech.voiceUri]);
+
+  // With the AI voice, prepare the first pieces as soon as the text is on screen, so "Ouvir"
+  // starts at once (from the remembered place when there is one).
+  useEffect(() => {
+    if (!isAiVoice(speech.voiceUri) || !items.length || active) return;
+    const timer = window.setTimeout(() => preloadSpeech(items, saved ?? from), 600);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, items.length, speech.voiceUri, saved, from]);
 
   // Leaving the page or switching text stops the reading of this one.
   useEffect(() => () => stopSpeech(id), [id]);
@@ -401,13 +411,13 @@ function VoicePicker({
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             Velocidade
           </p>
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {SPEECH_RATES.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setSpeechRate(r)}
-                className={`h-12 rounded-xl text-sm font-bold ${speech.rate === r ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}
+                className={`h-12 whitespace-nowrap rounded-xl text-base font-bold ${speech.rate === r ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}
               >
                 {RATE_LABELS[r] ?? `${r}x`}
               </button>

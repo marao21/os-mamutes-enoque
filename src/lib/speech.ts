@@ -179,6 +179,30 @@ if (speechSupported()) {
   });
 }
 
+// The AI voice generates each piece before playing it: shorter pieces, cut at commas, start
+// sooner and keep the natural pauses.
+const AI_CHUNK = 120;
+
+/** Pieces for the voice in use. */
+function chunkText(text: string) {
+  if (!isAiVoice(state.voiceUri)) return splitForSpeech(text);
+  return splitForSpeech(text, AI_CHUNK).flatMap((piece) =>
+    piece.length <= AI_CHUNK / 2
+      ? [piece]
+      : (piece.match(/[^,;:]+[,;:]?\s*/g) ?? [piece])
+          .reduce<string[]>((parts, clause) => {
+            const last = parts.at(-1);
+            // Join very short clauses so the voice does not stop every two words.
+            if (last !== undefined && (last + clause).length <= AI_CHUNK && last.length < 40)
+              parts[parts.length - 1] = last + clause;
+            else parts.push(clause);
+            return parts;
+          }, [])
+          .map((c) => c.trim())
+          .filter(Boolean),
+  );
+}
+
 /** Splits text into pieces short enough to be spoken reliably, at sentence breaks. */
 export function splitForSpeech(text: string, max = CHUNK): string[] {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -249,7 +273,16 @@ function speakSystem(text: string) {
 
 // --- The app's AI voice: audio is generated on the phone and played with an <audio> element.
 let aiAudio: HTMLAudioElement | null = null;
-const aiClips = new Map<number, Promise<string>>(); // chunk position -> object URL
+/** Generated audio by text (object URLs), kept so going back or re-reading is instant. */
+const aiCache = new Map<string, Promise<string>>();
+const aiReady = new Set<string>();
+const AI_CACHE_SIZE = 150;
+/** How many pieces are generated ahead of the one being read, like an audio track. */
+const AI_AHEAD = 6;
+// One piece is generated at a time; the queue can be reordered (the piece being read first).
+type AiJob = { text: string; resolve: (url: string) => void; reject: (e: unknown) => void };
+const aiQueue: AiJob[] = [];
+let aiBusy = false;
 const SILENCE =
   "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
@@ -271,29 +304,89 @@ function audioEl() {
   return aiAudio;
 }
 
-function aiClip(pos: number) {
-  const chunk = run?.chunks[pos];
-  if (!chunk) return null;
-  let clip = aiClips.get(pos);
-  if (!clip) {
-    clip = synthesizeAi(chunk.text).then((blob) => URL.createObjectURL(blob));
-    clip.catch(() => aiClips.delete(pos));
-    aiClips.set(pos, clip);
+function pumpAi() {
+  if (aiBusy) return;
+  const job = aiQueue.shift();
+  if (!job) return;
+  aiBusy = true;
+  synthesizeAi(job.text)
+    .then((blob) => {
+      aiReady.add(job.text);
+      job.resolve(URL.createObjectURL(blob));
+    }, job.reject)
+    .finally(() => {
+      aiBusy = false;
+      pumpAi();
+    });
+}
+
+/** Audio for a piece of text; `urgent` puts it ahead of everything still waiting. */
+function aiClipFor(text: string, urgent = false): Promise<string> {
+  const cached = aiCache.get(text);
+  if (cached) {
+    if (urgent) {
+      const i = aiQueue.findIndex((j) => j.text === text);
+      if (i > 0) aiQueue.unshift(...aiQueue.splice(i, 1));
+    }
+    return cached;
   }
+  const clip = new Promise<string>((resolve, reject) => {
+    const job = { text, resolve, reject };
+    if (urgent) aiQueue.unshift(job);
+    else aiQueue.push(job);
+  });
+  clip.catch(() => {
+    aiCache.delete(text);
+    aiReady.delete(text);
+  });
+  aiCache.set(text, clip);
+  // Forget the oldest audio so memory stays small.
+  while (aiCache.size > AI_CACHE_SIZE) {
+    const [oldText, oldClip] = aiCache.entries().next().value as [string, Promise<string>];
+    aiCache.delete(oldText);
+    aiReady.delete(oldText);
+    oldClip.then(URL.revokeObjectURL, () => {});
+  }
+  pumpAi();
   return clip;
 }
 
-function clearAiClips() {
-  for (const clip of aiClips.values()) clip.then(URL.revokeObjectURL, () => {});
-  aiClips.clear();
+function aiClip(pos: number) {
+  const chunk = run?.chunks[pos];
+  return chunk ? aiClipFor(chunk.text, true) : null;
+}
+
+/** Pieces asked for in advance but not started yet are dropped (e.g. after jumping verses). */
+function dropQueuedAi(keep?: Set<string>) {
+  for (const job of aiQueue.splice(0)) {
+    if (keep?.has(job.text)) {
+      aiQueue.push(job);
+      continue;
+    }
+    aiCache.delete(job.text);
+    job.reject(new Error("cancelado"));
+  }
+}
+
+/**
+ * Starts generating the first pieces of a text with the AI voice before "Ouvir" is pressed,
+ * so the reading starts at once.
+ */
+export function preloadSpeech(items: string[], from = 0) {
+  if (!isAiVoice(state.voiceUri) || state.status !== "idle") return;
+  const chunks = items.slice(from).flatMap((text) => chunkText(text));
+  for (const text of chunks.slice(0, 3)) void aiClipFor(text).catch(() => {});
 }
 
 async function speakAi(pos: number) {
   const mine = ++token;
   const clip = aiClip(pos);
   if (!clip) return;
-  state.preparing = true;
-  emit();
+  const text = run!.chunks[pos]!.text;
+  if (!aiReady.has(text)) {
+    state.preparing = true;
+    emit();
+  }
   let url: string;
   try {
     url = await clip;
@@ -308,7 +401,11 @@ async function speakAi(pos: number) {
   if (mine !== token || !run) return;
   state.preparing = false;
   emit();
-  void aiClip(pos + 1); // prepare the next piece while this one plays
+  // Keep several pieces ready ahead, so it sounds like one continuous recording.
+  for (let k = 1; k <= AI_AHEAD; k++) {
+    const next = run.chunks[pos + k];
+    if (next) void aiClipFor(next.text).catch(() => {});
+  }
   const audio = audioEl();
   audio.src = url;
   audio.playbackRate = state.rate;
@@ -339,15 +436,13 @@ export function startSpeech(
   if (!speechSupported()) return;
   token++;
   window.speechSynthesis.cancel();
-  const chunks = items.flatMap((text, item) =>
-    splitForSpeech(text).map((t) => ({ text: t, item })),
-  );
+  const chunks = items.flatMap((text, item) => chunkText(text).map((t) => ({ text: t, item })));
   const startPos = Math.max(
     0,
     chunks.findIndex((c) => c.item >= from),
   );
   stopAudio();
-  clearAiClips();
+  dropQueuedAi(new Set(chunks.map((c) => c.text)));
   if (isAiVoice(state.voiceUri)) {
     // Unlock audio playback while still inside the tap (iPhone needs this).
     const audio = audioEl();
@@ -385,7 +480,7 @@ export function stopSpeech(owner?: string) {
   token++;
   if (speechSupported()) window.speechSynthesis.cancel();
   stopAudio();
-  clearAiClips();
+  dropQueuedAi();
   run = null;
   state.status = "idle";
   state.preparing = false;

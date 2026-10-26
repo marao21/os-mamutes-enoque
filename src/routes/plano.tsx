@@ -3,7 +3,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Circle, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Page } from "@/components/Shell";
-import { PLAN_KINDS, PLAN_PRESETS, planDayLimit, planName, type PlanKind } from "@/lib/bible";
+import {
+  BOOKS,
+  PLAN_KINDS,
+  PLAN_PRESETS,
+  planDayLimit,
+  planName,
+  type PlanKind,
+} from "@/lib/bible";
+import { getPlanSpot } from "@/lib/plan-position";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/plano")({
@@ -189,6 +197,21 @@ function Plano() {
                     {isToday ? "Hoje · " : ""}
                     {d.refs.length} {d.refs.length === 1 ? "capítulo" : "capítulos"}
                   </span>
+                  {(() => {
+                    // Where the person stopped inside this day (not shown once it is read).
+                    const spot = ok ? null : getPlanSpot(`${kind}-${days}`, d.day);
+                    const first = d.refs[0];
+                    if (
+                      !spot ||
+                      (first && BOOKS.indexOf(first.book) === spot.b && first.chapter === spot.c)
+                    )
+                      return null;
+                    return (
+                      <span className="mt-0.5 block text-xs font-semibold text-gold">
+                        Parou em {BOOKS[spot.b]?.pt} {spot.c}
+                      </span>
+                    );
+                  })()}
                 </span>
               </Link>
               <button

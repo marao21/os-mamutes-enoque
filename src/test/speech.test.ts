@@ -200,6 +200,22 @@ describe("read aloud with the app's AI voice", () => {
     expect(seen).toEqual([0, 1]);
   });
 
+  it("prepares several pieces ahead so the reading flows like a recording", async () => {
+    const synth = vi.fn(async (text: string) => new Blob([text]));
+    const { speech } = await loadWithAi(synth);
+    speech.startSpeech("t", ["1.", "2.", "3.", "4.", "5."]);
+    for (let i = 0; i < 10; i++) await tick();
+    expect(synth.mock.calls.map((c) => c[0])).toEqual(["1.", "2.", "3.", "4.", "5."]);
+  });
+
+  it("starts generating before 'Ouvir' is pressed", async () => {
+    const synth = vi.fn(async (text: string) => new Blob([text]));
+    const { speech } = await loadWithAi(synth);
+    speech.preloadSpeech(["Título.", "Um.", "Dois.", "Três."], 1);
+    for (let i = 0; i < 6; i++) await tick();
+    expect(synth.mock.calls.map((c) => c[0])).toEqual(["Um.", "Dois.", "Três."]);
+  });
+
   it("falls back to the phone's voice if the AI voice cannot speak", async () => {
     const { speech } = await loadWithAi(async () => {
       throw new Error("not downloaded");
