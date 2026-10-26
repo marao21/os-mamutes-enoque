@@ -5,6 +5,13 @@ import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { BOOKS } from "@/lib/bible";
 import { DEFAULT_STATIONS, useStations, type Station } from "@/lib/radio";
 import { PLAN_180_RAW } from "@/lib/plan-data";
@@ -103,6 +110,13 @@ export function PecadoEditor() {
     setSeasons(next);
     setOpen(i + d);
   };
+  const moveTo = (i: number, pos: number) => {
+    const next = [...seasons];
+    const [it] = next.splice(i, 1);
+    if (it) next.splice(pos, 0, it);
+    setSeasons(next);
+    setOpen(pos);
+  };
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
@@ -144,7 +158,22 @@ export function PecadoEditor() {
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  value={String(i + 1)}
+                  onValueChange={(v) => moveTo(i, Number(v) - 1)}
+                >
+                  <SelectTrigger className="h-9 w-auto text-xs" aria-label="Posição da temporada">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {seasons.map((_, j) => (
+                      <SelectItem key={j} value={String(j + 1)}>
+                        {j + 1}ª posição
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Button variant="outline" size="sm" disabled={i === 0} onClick={() => move(i, -1)}>
                   <ChevronDown className="h-4 w-4 rotate-180" /> Subir
                 </Button>
