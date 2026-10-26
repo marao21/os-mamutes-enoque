@@ -99,7 +99,7 @@ export function PecadoEditor() {
   const move = (i: number, d: number) => {
     const next = [...seasons];
     const [it] = next.splice(i, 1);
-    next.splice(i + d, 0, it);
+    if (it) next.splice(i + d, 0, it);
     setSeasons(next);
     setOpen(i + d);
   };

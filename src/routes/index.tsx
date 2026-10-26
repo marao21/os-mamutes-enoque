@@ -182,7 +182,7 @@ function PecadoCard() {
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [key]);
   return (
     <Link to="/pecado" className="home-tile transition-colors hover:border-primary">
       <ShieldCheck className="home-tile-icon text-gold" />
