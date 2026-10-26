@@ -139,8 +139,11 @@ export function PecadoEditor() {
                 variant="outline"
                 className="text-destructive"
                 onClick={() => {
-                  if (seasons.length === 1) return toast.error("Precisa ter pelo menos uma temporada");
-                  if (!confirm(`Apagar a temporada "${s.name}"?`)) return;
+                  if (seasons.length === 1) {
+                    toast.error("Precisa ter pelo menos uma temporada");
+                    return;
+                  }
+                  if (!confirm(`Apagar a temporada "${s.name}"?`)) return undefined;
                   setSeasons(seasons.filter((_, j) => j !== i));
                   setOpen(null);
                 }}
