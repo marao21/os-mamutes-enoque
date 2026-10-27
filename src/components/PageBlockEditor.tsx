@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { ImagePicker } from "@/components/ImagePicker";
 import { MediaUpload } from "@/components/MediaUpload";
 import type { CustomPage } from "@/lib/content";
 import { moveBlock, newBlock, safeLink, type BlockType, type PageBlock } from "@/lib/page-blocks";
@@ -259,19 +260,11 @@ function Block({
             </Button>
           </div>
         ) : (
-          <>
-            <Input
-              aria-label="Endereço da imagem"
-              placeholder="Cole o endereço da imagem (https://…)"
-              value={block.url}
-              onChange={(e) => update({ url: e.target.value, path: "" })}
-            />
-            <MediaUpload
-              accept="image/*"
-              label="Enviar a imagem"
-              onLink={(url) => update({ url, path: "" })}
-            />
-          </>
+          <ImagePicker
+            value={block.url}
+            label="imagem desta página"
+            onChange={(url) => update({ url, path: "" })}
+          />
         )}
         <Input
           aria-label="Legenda da imagem"

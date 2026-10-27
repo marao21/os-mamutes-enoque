@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BOOKS } from "@/lib/bible";
-import { MediaUpload } from "@/components/MediaUpload";
+import { ImagePicker } from "@/components/ImagePicker";
 import { DEFAULT_STATIONS, useStations, type Station } from "@/lib/radio";
 import { PLAN_180_RAW } from "@/lib/plan-data";
 import { DEFAULT_ALARM, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-timer";
@@ -171,23 +171,16 @@ export function PecadoEditor() {
                 </div>
               </div>
               <div>
-                <Label className="text-xs">Link da imagem do topo (opcional)</Label>
-                <Input
-                  value={s.image ?? ""}
-                  placeholder="https://… (cole o endereço da imagem)"
-                  onChange={(e) => updSeason(i, { image: e.target.value })}
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Com um link aqui, a imagem aparece no lugar das duas linhas de texto do card desta
-                  temporada. Deixe vazio para mostrar os textos.
+                <Label className="text-xs">Imagem do topo (opcional)</Label>
+                <p className="mb-2 text-xs text-muted-foreground">
+                  Ela aparece no lugar das duas linhas de texto do card desta temporada. Sem imagem,
+                  os textos continuam como estão.
                 </p>
-                <div className="mt-2">
-                  <MediaUpload
-                    accept="image/*"
-                    label={`Enviar a imagem do topo de ${s.name || "a temporada"}`}
-                    onLink={(image) => updSeason(i, { image })}
-                  />
-                </div>
+                <ImagePicker
+                  value={s.image ?? ""}
+                  label={`imagem do topo de ${s.name || "a temporada"}`}
+                  onChange={(image) => updSeason(i, { image })}
+                />
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-muted-foreground">Posição:</span>
