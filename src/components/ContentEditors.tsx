@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BOOKS } from "@/lib/bible";
+import { MediaUpload } from "@/components/MediaUpload";
 import { DEFAULT_STATIONS, useStations, type Station } from "@/lib/radio";
 import { PLAN_180_RAW } from "@/lib/plan-data";
 import { DEFAULT_ALARM, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-timer";
@@ -41,6 +42,22 @@ function useResetter(key: string) {
       toast.error((e as Error).message);
     }
   };
+}
+
+/**
+ * Keeps the save buttons in sight while the leader scrolls a long list, so saving never means
+ * going back to the end of the page. Only one editor is on screen at a time, so only one bar is.
+ */
+function SaveBar({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {/* Leaves room under the last field, which the bar would otherwise cover. */}
+      <div className="h-16" aria-hidden />
+      <div className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md flex-wrap gap-2 rounded-2xl border border-gold/60 bg-card/95 p-2 shadow-2xl backdrop-blur [&>button]:min-h-12 [&>button]:flex-1">
+        {children}
+      </div>
+    </>
+  );
 }
 
 export function TextsEditor() {
@@ -73,7 +90,7 @@ export function TextsEditor() {
       <p className="text-xs text-muted-foreground">
         Campo vazio = usa o texto original (mostrado em cinza).
       </p>
-      <div className="flex gap-2">
+      <SaveBar>
         <Button
           onClick={async () => {
             try {
@@ -89,7 +106,7 @@ export function TextsEditor() {
         <Button variant="outline" onClick={reset}>
           Restaurar original
         </Button>
-      </div>
+      </SaveBar>
     </div>
   );
 }
@@ -164,6 +181,13 @@ export function PecadoEditor() {
                   Com um link aqui, a imagem aparece no lugar das duas linhas de texto do card desta
                   temporada. Deixe vazio para mostrar os textos.
                 </p>
+                <div className="mt-2">
+                  <MediaUpload
+                    accept="image/*"
+                    label={`Enviar a imagem do topo de ${s.name || "a temporada"}`}
+                    onLink={(image) => updSeason(i, { image })}
+                  />
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-muted-foreground">Posição:</span>
@@ -226,19 +250,21 @@ export function PecadoEditor() {
       >
         <Plus className="h-4 w-4" /> Nova temporada
       </Button>
-      <Button
-        className="w-full"
-        onClick={async () => {
-          try {
-            await save("pecado_seasons", seasons);
-            toast.success("Temporadas salvas");
-          } catch (e) {
-            toast.error((e as Error).message);
-          }
-        }}
-      >
-        Salvar temporadas
-      </Button>
+      <SaveBar>
+        <Button
+          className="w-full"
+          onClick={async () => {
+            try {
+              await save("pecado_seasons", seasons);
+              toast.success("Temporadas salvas");
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          Salvar temporadas
+        </Button>
+      </SaveBar>
     </div>
   );
 }
@@ -454,7 +480,7 @@ export function PlanEditor() {
           <Plus className="h-4 w-4" /> Adicionar trecho
         </Button>
       </div>
-      <div className="flex gap-2">
+      <SaveBar>
         <Button
           onClick={async () => {
             try {
@@ -470,7 +496,7 @@ export function PlanEditor() {
         <Button variant="outline" onClick={reset}>
           Restaurar original
         </Button>
-      </div>
+      </SaveBar>
       {plan === PLAN_180_RAW && (
         <p className="text-xs text-muted-foreground">Usando o plano original.</p>
       )}
@@ -523,7 +549,7 @@ export function RadioEditor() {
       >
         <Plus className="h-4 w-4" /> Adicionar rádio
       </Button>
-      <div className="flex gap-2">
+      <SaveBar>
         <Button
           onClick={async () => {
             const clean = list.filter((s) => s.name.trim() && /^https:\/\//.test(s.url));
@@ -544,7 +570,7 @@ export function RadioEditor() {
         <Button variant="outline" onClick={reset}>
           Restaurar original ({DEFAULT_STATIONS.length})
         </Button>
-      </div>
+      </SaveBar>
     </div>
   );
 }
@@ -624,7 +650,7 @@ export function TempoEditor() {
           </Button>
         )}
       </div>
-      <div className="flex gap-2">
+      <SaveBar>
         <Button
           onClick={async () => {
             try {
@@ -640,7 +666,7 @@ export function TempoEditor() {
         <Button variant="outline" onClick={reset}>
           Restaurar original
         </Button>
-      </div>
+      </SaveBar>
     </div>
   );
 }

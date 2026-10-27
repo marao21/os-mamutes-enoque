@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { uploadPageImage } from "@/lib/page-image";
+import { MediaUpload } from "@/components/MediaUpload";
 import type { CustomPage } from "@/lib/content";
 import { moveBlock, newBlock, safeLink, type BlockType, type PageBlock } from "@/lib/page-blocks";
 
@@ -175,22 +175,7 @@ function Block({
 }) {
   const [sel, setSel] = useState<{ start: number; end: number } | null>(null);
   const [linkUrl, setLinkUrl] = useState("");
-  const [uploading, setUploading] = useState(false);
   const textual = block.type === "text" || block.type === "heading" || block.type === "subtitle";
-
-  async function upload(file: File | undefined) {
-    if (!file) return;
-    setUploading(true);
-    try {
-      const path = await uploadPageImage(file);
-      update({ path, url: "", alt: block.alt || file.name.replace(/\.[^.]+$/, "") });
-      toast.success("Imagem enviada");
-    } catch (e) {
-      toast.error((e as Error).message || "Não foi possível enviar a imagem. Tente novamente.");
-    } finally {
-      setUploading(false);
-    }
-  }
 
   if (textual) {
     const cls =
@@ -260,25 +245,33 @@ function Block({
         <Label className="flex items-center gap-2 text-sm">
           <ImagePlus className="h-4 w-4" /> Imagem
         </Label>
-        <Input
-          type="file"
-          aria-label="Enviar imagem"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          disabled={uploading}
-          onChange={(e) => {
-            void upload(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-        {uploading && <p className="text-sm text-muted-foreground">Enviando imagem…</p>}
-        {block.path && <p className="text-sm text-primary">Imagem enviada ✓</p>}
-        {!block.path && (
-          <Input
-            aria-label="Endereço da imagem"
-            placeholder="Ou cole o endereço da imagem (https://…)"
-            value={block.url}
-            onChange={(e) => update({ url: e.target.value, path: "" })}
-          />
+        {block.path ? (
+          // An image sent in the old way: it keeps working, and "Trocar" moves it to a link.
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-primary">Imagem enviada ✓</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => update({ path: "", url: "" })}
+            >
+              Trocar
+            </Button>
+          </div>
+        ) : (
+          <>
+            <Input
+              aria-label="Endereço da imagem"
+              placeholder="Cole o endereço da imagem (https://…)"
+              value={block.url}
+              onChange={(e) => update({ url: e.target.value, path: "" })}
+            />
+            <MediaUpload
+              accept="image/*"
+              label="Enviar a imagem"
+              onLink={(url) => update({ url, path: "" })}
+            />
+          </>
         )}
         <Input
           aria-label="Legenda da imagem"
@@ -296,12 +289,13 @@ function Block({
           <Video className="h-4 w-4" /> Vídeo do YouTube
         </Label>
         <Input
-          aria-label="Link do YouTube"
+          aria-label="Link do vídeo"
           placeholder="Cole o link do YouTube"
           value={block.url}
           onChange={(e) => update({ url: e.target.value })}
           autoFocus={autoFocus}
         />
+        <MediaUpload accept="video/*" label="Enviar o vídeo" onLink={(url) => update({ url })} />
         <Input
           aria-label="Título do vídeo"
           placeholder="Título do vídeo (opcional)"
