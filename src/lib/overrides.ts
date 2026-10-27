@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/content";
 import { PLAN_180_RAW } from "@/lib/plan-data";
+import type { StoredImage } from "@/lib/page-image";
 
 export type PlanRaw = { label: string; s: [number, number, number][] }[];
 /** book = index in BOOKS (default Romanos, 44). */
@@ -151,6 +152,15 @@ export async function resetOverride(key: string) {
 export function useTexts() {
   const { data } = useOverride<Record<string, string>>("texts");
   return (key: string) => (data?.[key]?.trim() ? data[key]! : (DEFAULT_TEXTS[key] ?? key));
+}
+
+/**
+ * Picture the leader can put at the top of "Pecado, Aqui Não!". When there is one it takes the
+ * place of the two lines of text, so the card shows the artwork of the challenge instead.
+ */
+export function usePecadoImage(): StoredImage | null {
+  const { data } = useOverride<StoredImage>("pecado_image");
+  return data?.path || data?.url ? data : null;
 }
 
 export function usePecadoDays(): PecadoDay[] {

@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { youtubeId } from "@/lib/content";
+import { useImageSrc } from "@/lib/page-image";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { internalPageSlug, safeLink, type PageBlock } from "@/lib/page-blocks";
 
@@ -47,29 +47,7 @@ export function LinkedText({ text }: { text: string }) {
 }
 
 function BlockImage({ block }: { block: PageBlock }) {
-  const [src, setSrc] = useState(block.path ? "" : block.url);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    let active = true;
-    setError(false);
-    if (!block.path) {
-      setSrc(/^https:\/\//.test(block.url) ? block.url : "");
-      return;
-    }
-    setSrc("");
-    supabase.storage
-      .from("page-images")
-      .createSignedUrl(block.path, 3600)
-      .then(({ data, error }) => {
-        if (active) {
-          setSrc(data?.signedUrl ?? "");
-          setError(!!error);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [block.path, block.url]);
+  const { src, error, failed } = useImageSrc(block.path, block.url);
   if (error)
     return <p className="text-sm text-muted-foreground">Não foi possível carregar esta imagem.</p>;
   return (
@@ -80,7 +58,7 @@ function BlockImage({ block }: { block: PageBlock }) {
           alt={block.alt || block.title}
           className="h-auto w-full rounded-lg"
           loading="lazy"
-          onError={() => setError(true)}
+          onError={failed}
         />
       ) : (
         <div className="aspect-video animate-pulse bg-muted rounded-lg" />

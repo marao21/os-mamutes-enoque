@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { supabase } from "@/integrations/supabase/client";
+import { uploadPageImage } from "@/lib/page-image";
 import type { CustomPage } from "@/lib/content";
 import { moveBlock, newBlock, safeLink, type BlockType, type PageBlock } from "@/lib/page-blocks";
 
@@ -180,30 +180,13 @@ function Block({
 
   async function upload(file: File | undefined) {
     if (!file) return;
-    if (
-      !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      toast.error("Use JPG, PNG, WebP ou GIF de até 5 MB.");
-      return;
-    }
     setUploading(true);
     try {
-      const ext = {
-        "image/jpeg": "jpg",
-        "image/png": "png",
-        "image/webp": "webp",
-        "image/gif": "gif",
-      }[file.type];
-      const path = `${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage
-        .from("page-images")
-        .upload(path, file, { contentType: file.type, upsert: false });
-      if (error) throw error;
+      const path = await uploadPageImage(file);
       update({ path, url: "", alt: block.alt || file.name.replace(/\.[^.]+$/, "") });
       toast.success("Imagem enviada");
-    } catch {
-      toast.error("Não foi possível enviar a imagem. Tente novamente.");
+    } catch (e) {
+      toast.error((e as Error).message || "Não foi possível enviar a imagem. Tente novamente.");
     } finally {
       setUploading(false);
     }
