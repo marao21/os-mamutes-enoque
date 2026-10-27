@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/content";
 import { PLAN_180_RAW } from "@/lib/plan-data";
-import type { StoredImage } from "@/lib/page-image";
 
 export type PlanRaw = { label: string; s: [number, number, number][] }[];
 /** book = index in BOOKS (default Romanos, 44). */
@@ -154,15 +153,6 @@ export function useTexts() {
   return (key: string) => (data?.[key]?.trim() ? data[key]! : (DEFAULT_TEXTS[key] ?? key));
 }
 
-/**
- * Picture the leader can put at the top of "Pecado, Aqui Não!". When there is one it takes the
- * place of the two lines of text, so the card shows the artwork of the challenge instead.
- */
-export function usePecadoImage(): StoredImage | null {
-  const { data } = useOverride<StoredImage>("pecado_image");
-  return data?.path || data?.url ? data : null;
-}
-
 export function usePecadoDays(): PecadoDay[] {
   const { data } = useOverride<PecadoDay[]>("pecado_days");
   return Array.isArray(data) && data.length ? data : DEFAULT_PECADO;
@@ -174,7 +164,14 @@ export function usePlanRaw(): PlanRaw {
 }
 
 /** A "Pecado, Aqui Não!" season (e.g. Romanos, Salmos), each with its own days. */
-export type PecadoSeason = { id: string; name: string; subtitle?: string; days: PecadoDay[] };
+export type PecadoSeason = {
+  id: string;
+  name: string;
+  subtitle?: string;
+  /** Link to a picture shown at the top instead of the two lines of text. */
+  image?: string;
+  days: PecadoDay[];
+};
 
 /** Checklist storage per season; the first (original) season keeps the legacy key. */
 // Progress is keyed by season id (Romanos keeps the original key) so reordering never loses marks.

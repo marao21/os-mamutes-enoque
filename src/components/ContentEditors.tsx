@@ -13,7 +13,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BOOKS } from "@/lib/bible";
-import { IMAGE_HELP, uploadPageImage, useImageSrc, type StoredImage } from "@/lib/page-image";
 import { DEFAULT_STATIONS, useStations, type Station } from "@/lib/radio";
 import { PLAN_180_RAW } from "@/lib/plan-data";
 import { DEFAULT_ALARM, DEFAULT_MINUTES, type TempoConfig } from "@/lib/prayer-timer";
@@ -95,64 +94,6 @@ export function TextsEditor() {
   );
 }
 
-/** Picture at the top of the "Pecado, Aqui Não!" card, in place of the two lines of text. */
-function PecadoImageEditor() {
-  const { data } = useOverride<StoredImage>("pecado_image");
-  const save = useSaveOverride();
-  const qc = useQueryClient();
-  const { src } = useImageSrc(data?.path, data?.url ?? "");
-  const [uploading, setUploading] = useState(false);
-
-  const choose = async (file: File | undefined) => {
-    if (!file) return;
-    setUploading(true);
-    try {
-      await save("pecado_image", { path: await uploadPageImage(file), alt: "" });
-      toast.success("Imagem salva");
-    } catch (e) {
-      toast.error((e as Error).message || "Não foi possível enviar a imagem.");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const remove = async () => {
-    if (!confirm("Tirar a imagem e voltar a mostrar o texto?")) return;
-    try {
-      await resetOverride("pecado_image");
-      await qc.invalidateQueries({ queryKey: ["override", "pecado_image"] });
-      toast.success("Imagem removida");
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  };
-
-  return (
-    <div className="space-y-2 rounded-xl border border-border bg-card p-3">
-      <p className="font-display text-lg uppercase text-gold">Imagem do topo</p>
-      <p className="text-xs text-muted-foreground">
-        Com uma imagem aqui, ela aparece no lugar das duas linhas de texto do card. {IMAGE_HELP}
-      </p>
-      {src && <img src={src} alt="" className="h-auto w-full rounded-lg" />}
-      <Input
-        type="file"
-        aria-label="Escolher a imagem do topo"
-        accept="image/png,image/jpeg,image/webp,image/gif"
-        disabled={uploading}
-        onChange={(e) => {
-          void choose(e.target.files?.[0]);
-          e.target.value = "";
-        }}
-      />
-      {data && (
-        <Button variant="outline" size="sm" onClick={remove}>
-          <Trash2 className="h-4 w-4" /> Tirar a imagem
-        </Button>
-      )}
-    </div>
-  );
-}
-
 export function PecadoEditor() {
   const current = usePecadoSeasons();
   const save = useSaveOverride();
@@ -180,7 +121,6 @@ export function PecadoEditor() {
       <p className="text-xs text-muted-foreground">
         A primeira temporada da lista é a que abre primeiro na aba e conta no card da Home.
       </p>
-      <PecadoImageEditor />
       {seasons.map((s, i) => (
         <div key={s.id} className="rounded-xl border border-border bg-card">
           <button
@@ -212,6 +152,18 @@ export function PecadoEditor() {
                     onChange={(e) => updSeason(i, { subtitle: e.target.value })}
                   />
                 </div>
+              </div>
+              <div>
+                <Label className="text-xs">Link da imagem do topo (opcional)</Label>
+                <Input
+                  value={s.image ?? ""}
+                  placeholder="https://… (cole o endereço da imagem)"
+                  onChange={(e) => updSeason(i, { image: e.target.value })}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Com um link aqui, a imagem aparece no lugar das duas linhas de texto do card desta
+                  temporada. Deixe vazio para mostrar os textos.
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-muted-foreground">Posição:</span>

@@ -7,9 +7,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-/** An image saved in the app's store (`path`) or taken from another site (`url`). */
-export type StoredImage = { path?: string; url?: string; alt?: string };
-
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",

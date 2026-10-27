@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { pecadoStorageKey, usePecadoImage, usePecadoSeasons, useTexts } from "@/lib/overrides";
-import { useImageSrc, type StoredImage } from "@/lib/page-image";
+import { pecadoStorageKey, usePecadoSeasons, useTexts } from "@/lib/overrides";
+import { useImageSrc } from "@/lib/page-image";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BookOpen } from "lucide-react";
 import { Page } from "@/components/Shell";
@@ -29,14 +29,14 @@ export const Route = createFileRoute("/pecado")({
 const ROMANOS = 44;
 
 /** Artwork at the top of the card, in place of the headline and the gold line under it. */
-function PecadoImage({ image }: { image: StoredImage }) {
-  const { src, error, failed } = useImageSrc(image.path, image.url ?? "");
+function PecadoImage({ url }: { url: string }) {
+  const { src, error, failed } = useImageSrc(undefined, url);
   // A picture that cannot be reached leaves the card as it is, rather than showing a broken one.
   if (error || !src) return null;
   return (
     <img
       src={src}
-      alt={image.alt ?? ""}
+      alt=""
       onError={failed}
       // Capped so a tall or square picture never pushes the days off the screen.
       className="mx-auto h-auto max-h-56 w-auto max-w-full rounded-xl object-contain"
@@ -46,11 +46,11 @@ function PecadoImage({ image }: { image: StoredImage }) {
 
 function Pecado() {
   const seasons = usePecadoSeasons();
-  const image = usePecadoImage();
   const tx = useTexts();
   const [sel, setSel] = useState(0);
   const idx = sel < seasons.length ? sel : 0;
   const season = seasons[idx]!;
+  const image = season.image?.trim();
   const DAYS = season.days;
   const pick = (i: number) => {
     setSel(i);
@@ -83,7 +83,7 @@ function Pecado() {
         storageKey={pecadoStorageKey(season.id, idx)}
         intro={
           image ? (
-            <PecadoImage image={image} />
+            <PecadoImage url={image} />
           ) : (
             <>
               <p className="font-semibold uppercase tracking-wide text-foreground">
