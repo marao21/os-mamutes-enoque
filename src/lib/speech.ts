@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { isAiVoice, synthesizeAi } from "@/lib/ai-voice";
+import { AI_VOICE, aiVoiceSupported, isAiVoice, synthesizeAi } from "@/lib/ai-voice";
+import {
+  aiPlayerAhead,
+  aiPlayerSupported,
+  decodeAiClip,
+  pauseAfter,
+  resetAiPlayer,
+  scheduleAiClip,
+  unlockAiPlayer,
+} from "@/lib/ai-player";
 
 /**
  * Read-aloud with the device's own text-to-speech (Web Speech API): free, no account, nothing
@@ -41,7 +50,10 @@ type Chunk = { text: string; item: number };
 type Run = {
   owner: string;
   chunks: Chunk[];
+  /** Trecho que está tocando agora. */
   pos: number;
+  /** Próximo trecho a ser agendado (vai à frente de `pos`). */
+  sched: number;
   onItem?: ((item: number) => void) | undefined;
   onEnd?: (() => void) | undefined;
 };
@@ -116,6 +128,18 @@ export const speechSupported = () =>
   "speechSynthesis" in window &&
   "SpeechSynthesisUtterance" in window;
 
+/**
+ * Dá para ler em voz alta: com a voz do próprio celular ou com a voz de IA do app.
+ * Dentro do app instalado (WebView do Android) a voz do sistema não existe, e só
+ * este segundo caminho funciona — ele gera o áudio e toca num <audio> comum.
+ */
+export const voiceReadingSupported = () => speechSupported() || aiVoiceSupported();
+
+/** Cancela a fala do celular, se este aparelho tiver essa voz. */
+function cancelSystemSpeech() {
+  if (speechSupported()) window.speechSynthesis.cancel();
+}
+
 function engineOf(name: string) {
   if (/google/i.test(name)) return "Google";
   if (/microsoft/i.test(name)) return "Microsoft";
@@ -164,6 +188,18 @@ export function refreshVoices() {
   emit();
 }
 
+if (!speechSupported() && aiVoiceSupported()) {
+  // Sem voz do sistema (app instalado): a voz de IA é a única, então é a padrão.
+  try {
+    const saved = localStorage.getItem(VOICE_KEY);
+    state.voiceUri = saved && isAiVoice(saved) ? saved : AI_VOICE.uri;
+    const rate = Number(localStorage.getItem(RATE_KEY));
+    if (Number.isFinite(rate) && rate > 0) state.rate = clampRate(rate);
+  } catch {
+    state.voiceUri = AI_VOICE.uri;
+  }
+}
+
 if (speechSupported()) {
   try {
     state.voiceUri = localStorage.getItem(VOICE_KEY) ?? SYSTEM_VOICE;
@@ -186,28 +222,31 @@ if (speechSupported()) {
   });
 }
 
-// The AI voice generates each piece before playing it: shorter pieces, cut at commas, start
-// sooner and keep the natural pauses.
-const AI_CHUNK = 120;
+// A voz de IA gera cada pedaço antes de tocar. Frases inteiras soam bem melhor do que
+// pedacinhos cortados na vírgula: a entoação é de uma frase só. Como os pedaços são tocados
+// emendados (ai-player), o tamanho maior não cria espera no meio da leitura.
+const AI_CHUNK = 200;
+/** Só o primeiro pedaço da leitura é cortado miúdo, para o som começar depressa. */
+const AI_FIRST_CHUNK = 110;
 
 /** Pieces for the voice in use. */
 function chunkText(text: string) {
-  if (!isAiVoice(state.voiceUri)) return splitForSpeech(text);
-  return splitForSpeech(text, AI_CHUNK).flatMap((piece) =>
-    piece.length <= AI_CHUNK / 2
-      ? [piece]
-      : (piece.match(/[^,;:]+[,;:]?\s*/g) ?? [piece])
-          .reduce<string[]>((parts, clause) => {
-            const last = parts.at(-1);
-            // Join very short clauses so the voice does not stop every two words.
-            if (last !== undefined && (last + clause).length <= AI_CHUNK && last.length < 40)
-              parts[parts.length - 1] = last + clause;
-            else parts.push(clause);
-            return parts;
-          }, [])
-          .map((c) => c.trim())
-          .filter(Boolean),
-  );
+  return splitForSpeech(text, isAiVoice(state.voiceUri) ? AI_CHUNK : CHUNK);
+}
+
+/** Quebra um pedaço nas vírgulas, juntando as partes muito curtas. */
+function splitClauses(text: string, max = AI_FIRST_CHUNK): string[] {
+  return (text.match(/[^,;:]+[,;:]?\s*/g) ?? [text])
+    .reduce<string[]>((parts, clause) => {
+      const last = parts.at(-1);
+      // Junta orações muito curtas para a voz não parar a cada duas palavras.
+      if (last !== undefined && (last + clause).length <= max && last.length < 40)
+        parts[parts.length - 1] = last + clause;
+      else parts.push(clause);
+      return parts;
+    }, [])
+    .map((c) => c.trim())
+    .filter(Boolean);
 }
 
 /** Splits text into pieces short enough to be spoken reliably, at sentence breaks. */
@@ -242,13 +281,21 @@ function applyVoice(u: SpeechSynthesisUtterance, uri: string) {
   u.rate = state.rate;
 }
 
+function finishRun() {
+  const done = run?.onEnd;
+  stopSpeech();
+  done?.();
+}
+
 function speakCurrent() {
   if (!run) return;
   const chunk = run.chunks[run.pos];
-  if (!chunk) {
-    const done = run.onEnd;
-    stopSpeech();
-    done?.();
+  if (!chunk) return finishRun();
+  // Voz de IA com Web Audio: os trechos são agendados emendados, e é o próprio áudio que
+  // avisa a tela quando cada um começa.
+  if (isAiVoice(state.voiceUri) && aiPlayerSupported()) {
+    run.sched = run.pos;
+    void scheduleAhead();
     return;
   }
   if (chunk.item !== state.item) {
@@ -278,16 +325,21 @@ function speakSystem(text: string) {
   window.speechSynthesis.speak(u);
 }
 
-// --- The app's AI voice: audio is generated on the phone and played with an <audio> element.
+// --- The app's AI voice: audio is generated on the phone. Onde houver Web Audio (todo
+// celular atual), os trechos são agendados um emendado no outro; senão, tocam num <audio>.
 let aiAudio: HTMLAudioElement | null = null;
-/** Generated audio by text (object URLs), kept so going back or re-reading is instant. */
-const aiCache = new Map<string, Promise<string>>();
+/** Um trecho pronto: som decodificado (Web Audio) ou endereço para o <audio>. */
+type AiClip = { buffer: AudioBuffer | null; url: string | null };
+/** Generated audio by text, kept so going back or re-reading is instant. */
+const aiCache = new Map<string, Promise<AiClip>>();
 const aiReady = new Set<string>();
 const AI_CACHE_SIZE = 150;
 /** How many pieces are generated ahead of the one being read, like an audio track. */
 const AI_AHEAD = 6;
+/** Quantos segundos de leitura ficam agendados à frente, para nunca faltar som. */
+const AI_AHEAD_SECONDS = 4;
 // One piece is generated at a time; the queue can be reordered (the piece being read first).
-type AiJob = { text: string; resolve: (url: string) => void; reject: (e: unknown) => void };
+type AiJob = { text: string; resolve: (clip: AiClip) => void; reject: (e: unknown) => void };
 const aiQueue: AiJob[] = [];
 let aiBusy = false;
 const SILENCE =
@@ -317,9 +369,13 @@ function pumpAi() {
   if (!job) return;
   aiBusy = true;
   synthesizeAi(job.text, state.voiceUri)
-    .then((blob) => {
+    .then(async (blob): Promise<AiClip> => {
+      if (!aiPlayerSupported()) return { buffer: null, url: URL.createObjectURL(blob) };
+      return { buffer: await decodeAiClip(blob), url: null };
+    })
+    .then((clip) => {
       aiReady.add(job.text);
-      job.resolve(URL.createObjectURL(blob));
+      job.resolve(clip);
     }, job.reject)
     .finally(() => {
       aiBusy = false;
@@ -327,8 +383,12 @@ function pumpAi() {
     });
 }
 
+function freeClip(clip: AiClip) {
+  if (clip.url) URL.revokeObjectURL(clip.url);
+}
+
 /** Audio for a piece of text; `urgent` puts it ahead of everything still waiting. */
-function aiClipFor(text: string, urgent = false): Promise<string> {
+function aiClipFor(text: string, urgent = false): Promise<AiClip> {
   const cached = aiCache.get(text);
   if (cached) {
     if (urgent) {
@@ -337,7 +397,7 @@ function aiClipFor(text: string, urgent = false): Promise<string> {
     }
     return cached;
   }
-  const clip = new Promise<string>((resolve, reject) => {
+  const clip = new Promise<AiClip>((resolve, reject) => {
     const job = { text, resolve, reject };
     if (urgent) aiQueue.unshift(job);
     else aiQueue.push(job);
@@ -349,10 +409,10 @@ function aiClipFor(text: string, urgent = false): Promise<string> {
   aiCache.set(text, clip);
   // Forget the oldest audio so memory stays small.
   while (aiCache.size > AI_CACHE_SIZE) {
-    const [oldText, oldClip] = aiCache.entries().next().value as [string, Promise<string>];
+    const [oldText, oldClip] = aiCache.entries().next().value as [string, Promise<AiClip>];
     aiCache.delete(oldText);
     aiReady.delete(oldText);
-    oldClip.then(URL.revokeObjectURL, () => {});
+    oldClip.then(freeClip, () => {});
   }
   pumpAi();
   return clip;
@@ -378,7 +438,7 @@ function dropQueuedAi(keep?: Set<string>) {
 /** Audio already generated belongs to the old voice, so it is thrown away. */
 function dropAiAudio() {
   dropQueuedAi();
-  for (const clip of aiCache.values()) void clip.then(URL.revokeObjectURL, () => {});
+  for (const clip of aiCache.values()) void clip.then(freeClip, () => {});
   aiCache.clear();
   aiReady.clear();
 }
@@ -393,6 +453,77 @@ export function preloadSpeech(items: string[], from = 0) {
   for (const text of chunks.slice(0, 3)) void aiClipFor(text).catch(() => {});
 }
 
+/**
+ * Agenda os próximos trechos no relógio da placa de som, cada um começando no instante em
+ * que o anterior acaba: a leitura sai contínua, sem o buraquinho entre um pedaço e outro.
+ */
+let scheduling = false;
+
+async function scheduleAhead() {
+  if (scheduling) return;
+  scheduling = true;
+  try {
+    while (run && state.status === "playing" && aiPlayerAhead() < AI_AHEAD_SECONDS) {
+      const mine = token;
+      const pos = run.sched;
+      const chunk = run.chunks[pos];
+      if (!chunk) break;
+      // Só avisa "preparando a voz" quando falta som para tocar agora.
+      if (!aiReady.has(chunk.text) && aiPlayerAhead() <= 0.05 && !state.preparing) {
+        state.preparing = true;
+        emit();
+      }
+      let clip: AiClip;
+      try {
+        clip = await aiClipFor(chunk.text, true);
+      } catch {
+        if (mine !== token || !run) return;
+        run.sched += 1; // pula o trecho que não deu para gerar
+        continue;
+      }
+      if (mine !== token || !run || state.status !== "playing") return;
+      if (!clip.buffer) return void speakAi(pos);
+      run.sched += 1;
+      if (state.preparing) {
+        state.preparing = false;
+        emit();
+      }
+      scheduleAiClip(
+        clip.buffer,
+        pauseAfter(chunk.text),
+        state.rate,
+        () => startedChunk(mine, pos),
+        () => finishedChunk(mine, pos),
+      );
+      // Mantém a geração bem à frente da leitura.
+      for (let k = 1; k <= AI_AHEAD; k++) {
+        const next = run.chunks[pos + k];
+        if (next) void aiClipFor(next.text).catch(() => {});
+      }
+    }
+  } finally {
+    scheduling = false;
+  }
+}
+
+/** O trecho começou a tocar: acende o versículo correspondente. */
+function startedChunk(mine: number, pos: number) {
+  if (mine !== token || !run || state.status !== "playing") return;
+  run.pos = pos;
+  const chunk = run.chunks[pos];
+  if (chunk && chunk.item !== state.item) {
+    state.item = chunk.item;
+    run.onItem?.(chunk.item);
+    emit();
+  }
+}
+
+function finishedChunk(mine: number, pos: number) {
+  if (mine !== token || !run || state.status !== "playing") return;
+  if (pos >= run.chunks.length - 1) return finishRun();
+  void scheduleAhead();
+}
+
 async function speakAi(pos: number) {
   const mine = ++token;
   const clip = aiClip(pos);
@@ -402,9 +533,9 @@ async function speakAi(pos: number) {
     state.preparing = true;
     emit();
   }
-  let url: string;
+  let url: string | null;
   try {
-    url = await clip;
+    url = (await clip).url;
   } catch {
     // The AI voice failed (not downloaded, storage cleared…): read this piece with the phone.
     if (mine !== token || !run) return;
@@ -413,7 +544,7 @@ async function speakAi(pos: number) {
     const text = run.chunks[pos]?.text ?? "";
     return speakSystem(text);
   }
-  if (mine !== token || !run) return;
+  if (mine !== token || !run || !url) return;
   state.preparing = false;
   emit();
   // Keep several pieces ready ahead, so it sounds like one continuous recording.
@@ -437,6 +568,7 @@ async function speakAi(pos: number) {
 }
 
 function stopAudio() {
+  resetAiPlayer();
   if (!aiAudio) return;
   aiAudio.onended = null;
   aiAudio.pause();
@@ -448,23 +580,40 @@ export function startSpeech(
   from = 0,
   callbacks: { onItem?: (item: number) => void; onEnd?: () => void } = {},
 ) {
-  if (!speechSupported()) return;
+  if (!voiceReadingSupported()) return;
   token++;
-  window.speechSynthesis.cancel();
+  cancelSystemSpeech();
   const chunks = items.flatMap((text, item) => chunkText(text).map((t) => ({ text: t, item })));
   const startPos = Math.max(
     0,
     chunks.findIndex((c) => c.item >= from),
   );
+  // O primeiro trecho é cortado nas vírgulas para o som começar quase na hora; daí em diante
+  // valem as frases inteiras, que soam melhor.
+  const first = chunks[startPos];
+  if (isAiVoice(state.voiceUri) && first && first.text.length > AI_FIRST_CHUNK) {
+    const pieces = splitClauses(first.text).map((text) => ({ text, item: first.item }));
+    if (pieces.length > 1) chunks.splice(startPos, 1, ...pieces);
+  }
   stopAudio();
   dropQueuedAi(new Set(chunks.map((c) => c.text)));
   if (isAiVoice(state.voiceUri)) {
     // Unlock audio playback while still inside the tap (iPhone needs this).
-    const audio = audioEl();
-    audio.src = SILENCE;
-    void safePlay(audio);
+    if (aiPlayerSupported()) unlockAiPlayer();
+    else {
+      const audio = audioEl();
+      audio.src = SILENCE;
+      void safePlay(audio);
+    }
   }
-  run = { owner, chunks, pos: startPos, onItem: callbacks.onItem, onEnd: callbacks.onEnd };
+  run = {
+    owner,
+    chunks,
+    pos: startPos,
+    sched: startPos,
+    onItem: callbacks.onItem,
+    onEnd: callbacks.onEnd,
+  };
   state.status = "playing";
   state.owner = owner;
   state.item = -1;
@@ -476,7 +625,7 @@ export function startSpeech(
 export function pauseSpeech() {
   if (state.status !== "playing") return;
   token++;
-  window.speechSynthesis.cancel();
+  cancelSystemSpeech();
   stopAudio();
   state.status = "paused";
   state.preparing = false;
@@ -493,7 +642,7 @@ export function resumeSpeech() {
 export function stopSpeech(owner?: string) {
   if (owner && state.owner !== owner) return;
   token++;
-  if (speechSupported()) window.speechSynthesis.cancel();
+  cancelSystemSpeech();
   stopAudio();
   dropQueuedAi();
   run = null;
@@ -506,7 +655,7 @@ export function stopSpeech(owner?: string) {
 
 function restartCurrent() {
   token++;
-  window.speechSynthesis.cancel();
+  cancelSystemSpeech();
   stopAudio();
   speakCurrent();
 }
@@ -536,7 +685,7 @@ export function setSpeechRate(value: number) {
   emit();
   if (state.status !== "playing") return;
   // The AI voice just changes the playback speed of the clip that is playing.
-  if (isAiVoice(state.voiceUri) && aiAudio) {
+  if (isAiVoice(state.voiceUri) && !aiPlayerSupported() && aiAudio) {
     aiAudio.playbackRate = rate;
     return;
   }
@@ -549,7 +698,7 @@ export function setSpeechRate(value: number) {
 
 /** Plays a short sample with a voice (empty = the phone's default) so people can compare. */
 export function previewVoice(uri: string) {
-  if (!speechSupported()) return;
+  if (!voiceReadingSupported()) return;
   stopSpeech();
   if (isAiVoice(uri)) {
     const audio = audioEl();
@@ -562,6 +711,7 @@ export function previewVoice(uri: string) {
     });
     return;
   }
+  if (!speechSupported()) return;
   const u = new SpeechSynthesisUtterance("No princípio, Deus criou os céus e a terra.");
   applyVoice(u, uri);
   window.speechSynthesis.speak(u);
@@ -576,7 +726,7 @@ export function useSpeech() {
   const [, rerender] = useState(0);
   const [supported, setSupported] = useState(false);
   useEffect(() => {
-    setSupported(speechSupported());
+    setSupported(voiceReadingSupported());
     const update = () => rerender((n) => n + 1);
     listeners.add(update);
     return () => void listeners.delete(update);

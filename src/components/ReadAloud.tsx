@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Mic,
   Pause,
   Play,
@@ -27,6 +29,7 @@ import {
   resumeSpeech,
   setSpeechRate,
   setSpeechVoice,
+  speechSupported,
   startSpeech,
   stopSpeech,
   preloadSpeech,
@@ -77,6 +80,7 @@ export function ReadAloud({
   resumeLabel,
   playRequest,
   autoPlayFrom = 0,
+  nav,
 }: {
   /** Unique per text, e.g. "biblia:NVI:40:1". */
   id: string;
@@ -104,6 +108,18 @@ export function ReadAloud({
   autoPlayFrom?: number;
   /** Start reading at an item the person tapped (a new `nonce` each tap). */
   playRequest?: { item: number; nonce: number } | null;
+  /**
+   * Barra única embaixo da tela, no lugar dos botões soltos: tocar/pausar de um lado e a
+   * passagem do outro, com as setas de capítulo. Usada na Bíblia.
+   */
+  nav?: {
+    /** O que está sendo lido, p.ex. "Josué 10". */
+    title: string;
+    onPrev: () => void;
+    onNext: () => void;
+    /** Abrir a escolha de livro e capítulo. */
+    onPick: () => void;
+  };
 }) {
   const speech = useSpeech();
   const active = speech.owner === id && speech.status !== "idle";
@@ -187,6 +203,98 @@ export function ReadAloud({
 
   const barButton =
     "flex h-12 min-w-12 items-center justify-center rounded-xl px-3 text-sm font-bold transition-colors";
+
+  // --- Barra única da Bíblia: tocar/pausar, a passagem e as setas de capítulo.
+  if (nav) {
+    const playing = active && speech.status === "playing";
+    const status = !active
+      ? saved !== null && resumeLabel
+        ? `Continuar do ${resumeLabel(saved)}`
+        : ""
+      : speech.status === "paused"
+        ? "Pausado"
+        : speech.preparing
+          ? "Preparando a voz…"
+          : speech.item >= 0 && describe
+            ? describe(speech.item)
+            : "Lendo";
+    return (
+      <>
+        <div
+          role="region"
+          aria-label="Leitura da Bíblia"
+          className="fixed inset-x-0 bottom-0 z-50 bg-gradient-to-t from-background from-55% via-background/90 to-transparent px-3 pb-3 pt-14"
+          style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
+        >
+          <div className="mx-auto max-w-md">
+            {status && (
+              <p
+                className="truncate pb-1.5 text-center text-xs text-muted-foreground"
+                aria-live="polite"
+              >
+                {status}
+                {active && (
+                  <button
+                    type="button"
+                    onClick={() => stopSpeech(id)}
+                    className="ml-2 font-semibold text-primary underline"
+                  >
+                    parar
+                  </button>
+                )}
+              </p>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  playing ? pauseSpeech() : active ? resumeSpeech() : start(saved ?? from)
+                }
+                aria-label={playing ? "Pausar a leitura" : "Ouvir em voz alta"}
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold/50 bg-card/90 text-primary shadow-lg backdrop-blur"
+              >
+                {playing ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+              </button>
+              <div className="flex h-14 min-w-0 flex-1 items-center rounded-full border border-border bg-card/90 shadow-lg backdrop-blur">
+                <button
+                  type="button"
+                  onClick={nav.onPrev}
+                  aria-label="Capítulo anterior"
+                  className="flex h-full w-12 shrink-0 items-center justify-center rounded-l-full text-muted-foreground"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={nav.onPick}
+                  className="h-full min-w-0 flex-1 truncate text-center text-base font-bold text-foreground"
+                >
+                  {nav.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={nav.onNext}
+                  aria-label="Próximo capítulo"
+                  className="flex h-full w-12 shrink-0 items-center justify-center rounded-r-full text-muted-foreground"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVoicesOpen(true)}
+                aria-label="Escolher a voz da leitura"
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-card/90 text-muted-foreground shadow-lg backdrop-blur"
+              >
+                <Mic className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <VoicePicker open={voicesOpen} onOpenChange={setVoicesOpen} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -343,6 +451,9 @@ function VoicePicker({
   // Chrome on Android lists languages, not voices, and always speaks with the phone's default
   // engine (see Chromium's TtsPlatformImpl.java), so a voice list there would not change anything.
   const android = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+  // No app instalado o Android não empresta a voz do sistema para a tela do app:
+  // só a voz de IA do próprio app lê em voz alta.
+  const semVozDoCelular = !speechSupported();
   const choose = (uri: string) => {
     setSpeechVoice(uri);
     // While a text is being read it simply continues with the new voice.
@@ -373,31 +484,36 @@ function VoicePicker({
           <Mic className="h-6 w-6 text-primary" /> Vozes do narrador
         </DialogTitle>
         <p className="text-sm text-muted-foreground">
-          {android
-            ? "No Android, o app lê com a voz do mecanismo de voz do celular. Toque para ouvir."
-            : "Toque numa voz para ouvir como ela fala. A escolhida fica marcada."}
+          {semVozDoCelular
+            ? "Aqui no app a leitura é feita pela voz de IA dos Mamutes. Baixe a voz uma vez, com internet, e depois ela lê sem internet."
+            : android
+              ? "No Android, o app lê com a voz do mecanismo de voz do celular. Toque para ouvir."
+              : "Toque numa voz para ouvir como ela fala. A escolhida fica marcada."}
         </p>
 
         <AiVoiceCard onChoose={choose} />
 
         <ul className="space-y-2">
-          <li>
-            <VoiceRow
-              title={
-                <>
-                  Voz do celular
-                  <span className="ml-2 rounded bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
-                    Padrão
-                  </span>
-                </>
-              }
-              subtitle="A voz configurada no seu celular"
-              chosen={speech.voiceUri === SYSTEM_VOICE}
-              icon={<Smartphone className="h-6 w-6 shrink-0 text-gold" />}
-              onClick={() => choose(SYSTEM_VOICE)}
-            />
-          </li>
-          {!android &&
+          {!semVozDoCelular && (
+            <li>
+              <VoiceRow
+                title={
+                  <>
+                    Voz do celular
+                    <span className="ml-2 rounded bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
+                      Padrão
+                    </span>
+                  </>
+                }
+                subtitle="A voz configurada no seu celular"
+                chosen={speech.voiceUri === SYSTEM_VOICE}
+                icon={<Smartphone className="h-6 w-6 shrink-0 text-gold" />}
+                onClick={() => choose(SYSTEM_VOICE)}
+              />
+            </li>
+          )}
+          {!semVozDoCelular &&
+            !android &&
             speech.voices.map((v, i) => (
               <li key={v.uri}>
                 <VoiceRow
@@ -463,7 +579,7 @@ function VoicePicker({
           </div>
         </div>
 
-        {android ? (
+        {semVozDoCelular ? null : android ? (
           <section className="space-y-3 rounded-xl border border-border bg-secondary/40 p-3">
             <p className="text-base font-semibold text-foreground">
               Para trocar a voz (por exemplo, pela do Google):

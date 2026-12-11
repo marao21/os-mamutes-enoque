@@ -13,6 +13,22 @@ export function Box({ title, children }: { title: string; children: ReactNode })
   );
 }
 
+/**
+ * Partes do painel que dependem de função de servidor (chave secreta do Supabase)
+ * e por isso não funcionam dentro do app instalado, que roda sem servidor.
+ */
+export function ServerOnlyNotice({ title }: { title: string }) {
+  return (
+    <Box title={title}>
+      <p className="text-sm text-muted-foreground">
+        Esta parte do painel ainda só funciona no site: abra o endereço dos Mamutes no navegador do
+        computador ou do celular para usá-la. Todo o resto do painel funciona normalmente aqui no
+        app.
+      </p>
+    </Box>
+  );
+}
+
 export function fail(error: { message: string } | null) {
   if (error) {
     toast.error(error.message);

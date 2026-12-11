@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useServerFn } from "@tanstack/react-start";
 import { listMembros, type MembroRow } from "@/lib/membros.functions";
-import { Box } from "./shared";
+import { isNativeApp } from "@/lib/native";
+import { Box, ServerOnlyNotice } from "./shared";
 
 export function MembrosTab() {
   const [rows, setRows] = useState<MembroRow[]>([]);
@@ -23,8 +24,11 @@ export function MembrosTab() {
   }, [list]);
 
   useEffect(() => {
+    if (isNativeApp()) return;
     void load();
   }, [load]);
+
+  if (isNativeApp()) return <ServerOnlyNotice title="Cadastros" />;
 
   return (
     <Box title={`Cadastros (${rows.length})`}>

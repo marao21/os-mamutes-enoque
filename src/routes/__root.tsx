@@ -19,6 +19,7 @@ import { InstallGate } from "../components/InstallGate";
 import { PrayerTimerProvider } from "../lib/prayer-timer";
 import { RadioProvider } from "../lib/radio";
 import { cacheBundledBibles } from "@/lib/offline-content";
+import { isNativeApp } from "@/lib/native";
 
 function NotFoundComponent() {
   return (
@@ -146,9 +147,20 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
 
+  // No app instalado só entra o service worker da voz de IA: ele guarda os
+  // arquivos do motor da voz, que vêm de CDN, para a leitura em voz alta
+  // funcionar sem internet depois da primeira vez.
+  useEffect(() => {
+    if (import.meta.env.DEV || !isNativeApp() || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw-app.js", { scope: "/" }).catch(() => {
+      // Sem ele a voz de IA ainda funciona, só precisa de internet para começar.
+    });
+  }, []);
+
   useEffect(() => {
     if (
       import.meta.env.DEV ||
+      isNativeApp() || // no app da loja as telas já são locais; um cache antigo prenderia o app numa versão velha
       !("serviceWorker" in navigator) ||
       window.location.protocol !== "https:"
     )
@@ -168,6 +180,21 @@ function RootComponent() {
         // App routes remain usable online even if the browser blocks PWA registration.
       });
   }, []);
+
+  // Botão voltar do Android: volta uma tela dentro do app e só fecha o app quando
+  // não há para onde voltar. Sem isto o primeiro toque fecharia o app.
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let remove: (() => void) | undefined;
+    void import("@capacitor/app").then(async ({ App }) => {
+      const handle = await App.addListener("backButton", () => {
+        if (window.history.length > 1) router.history.back();
+        else void App.exitApp();
+      });
+      remove = () => void handle.remove();
+    });
+    return () => remove?.();
+  }, [router]);
 
   useEffect(() => {
     const preventGestureZoom = (event: Event) => event.preventDefault();

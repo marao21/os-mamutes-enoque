@@ -9,7 +9,8 @@ import { db } from "@/lib/content";
 import { useServerFn } from "@tanstack/react-start";
 import { createAdmin } from "@/lib/admin.functions";
 import { listMembros } from "@/lib/membros.functions";
-import { Box, fail } from "./shared";
+import { isNativeApp } from "@/lib/native";
+import { Box, ServerOnlyNotice, fail } from "./shared";
 
 export function AdminsTab() {
   const [rows, setRows] = useState<{ user_id: string; email: string; full_access: boolean }[]>([]);
@@ -24,6 +25,8 @@ export function AdminsTab() {
 
   // Emails disponíveis no banco, para escolher direto no campo de novo admin.
   useEffect(() => {
+    // A sugestão de emails vem de função de servidor, que o app instalado não tem.
+    if (isNativeApp()) return;
     list()
       .then((data) => setDbEmails(data.map((r) => r.email)))
       .catch(() => setDbEmails([]));
@@ -57,7 +60,9 @@ export function AdminsTab() {
 
   return (
     <>
-      {canManage ? (
+      {canManage && isNativeApp() ? (
+        <ServerOnlyNotice title="Novo administrador" />
+      ) : canManage ? (
         <Box title="Novo administrador">
           <div className="space-y-2">
             <Input

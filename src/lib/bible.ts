@@ -81,7 +81,7 @@ export const VERSIONS: { id: string; label: string; lang: string; file?: string 
   { id: "NVI", label: "NVI", lang: "pt", file: "nvi" },
   { id: "ACF11", label: "ACF", lang: "pt", file: "acf" },
   { id: "ARC09", label: "ARC", lang: "pt", file: "arc" },
-  { id: "ARA", label: "ARA", lang: "pt", file: "ara" },
+  { id: "ARA", label: "RA", lang: "pt", file: "ara" },
   { id: "AA", label: "AA", lang: "pt", file: "aa" },
   { id: "NAA", label: "NAA", lang: "pt", file: "naa" },
   { id: "NVT", label: "NVT", lang: "pt", file: "nvt" },

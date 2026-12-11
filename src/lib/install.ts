@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { isNativeApp } from "@/lib/native";
+
 /** Where the app is open, which decides how it can be installed. */
 export type InstallPlatform =
   | "installed" // already running as the installed app
@@ -23,7 +25,14 @@ export function isIOSDevice(nav: Nav) {
   );
 }
 
-export function detectInstallPlatform(nav: Nav, standalone: boolean): InstallPlatform {
+export function detectInstallPlatform(
+  nav: Nav,
+  standalone: boolean,
+  native = false,
+): InstallPlatform {
+  // O app da loja roda numa WebView, cujo user agent traz "; wv)" e seria lido
+  // como navegador de dentro do WhatsApp. Ele já está instalado.
+  if (native) return "installed";
   if (standalone || nav.standalone === true) return "installed";
   const ua = nav.userAgent;
   if (IN_APP.test(ua)) return "in-app";
@@ -42,7 +51,7 @@ export function currentInstallPlatform(): InstallPlatform {
     window.matchMedia("(display-mode: standalone)").matches ||
     window.matchMedia("(display-mode: fullscreen)").matches ||
     window.matchMedia("(display-mode: minimal-ui)").matches;
-  return detectInstallPlatform(navigator as unknown as Nav, standalone);
+  return detectInstallPlatform(navigator as unknown as Nav, standalone, isNativeApp());
 }
 
 /** Opens the current page in Chrome from an Android in-app browser. */

@@ -1,7 +1,7 @@
 import { useTexts } from "@/lib/overrides";
 import { useStore } from "@/lib/store";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Shell";
 import { TextSizeControl, useReadingSize } from "@/components/TextSize";
@@ -47,8 +47,6 @@ export const Route = createFileRoute("/biblia")({
   component: Biblia,
 });
 
-const sel =
-  "h-11 min-w-0 rounded-xl border border-border bg-card px-2.5 text-sm text-foreground shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 type DownloadDialogState = {
   version: string;
   status: "confirm" | "downloading" | "ready" | "error";
@@ -144,6 +142,7 @@ function Biblia() {
   const [loadError, setLoadError] = useState("");
   const [downloadDialog, setDownloadDialog] = useState<DownloadDialogState | null>(null);
   const [versionMenuOpen, setVersionMenuOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const downloadController = useRef<AbortController | null>(null);
   const checkingVersion = useRef(false);
   const book = BOOKS[bookIdx]!;
@@ -415,108 +414,66 @@ function Biblia() {
           </div>
         </div>
       )}
-      <section className="mb-4 rounded-2xl border border-border bg-secondary/50 p-3">
-        <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          Escolha a passagem
-        </p>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="col-span-3 min-w-0">
-            <span className="mb-1 block text-xs text-muted-foreground">Livro</span>
-            <BookPicker
-              bookIdx={bookIdx}
-              className={sel}
-              onPick={(book) => {
-                setBookIdx(book);
-                setChapter(1);
-                setSelectedVerse(1);
-                setShouldScrollToVerse(false);
-              }}
-            />
-          </div>
-          <label>
-            <span className="mb-1 block text-xs text-muted-foreground">Capítulo</span>
-            <select
-              aria-label="Capítulo"
-              className={`${sel} w-full`}
-              value={chapter}
-              onChange={(e) => {
-                setChapter(Number(e.target.value));
-                setSelectedVerse(1);
-                setShouldScrollToVerse(false);
-              }}
+      {/* Linha fina que acompanha a rolagem: a passagem, a tradução e o tamanho da letra. */}
+      <div className="sticky top-0 z-20 -mx-4 mb-1 flex items-center gap-2 border-b border-border/60 bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          aria-label={`Passagem: ${book.pt} ${chapter}. Toque para escolher outra`}
+          className="flex h-10 min-w-0 items-center gap-1 rounded-xl px-2 text-base font-bold text-foreground hover:bg-secondary"
+        >
+          <span className="truncate">
+            {book.pt} {chapter}
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </button>
+        <div className="relative">
+          <button
+            type="button"
+            aria-label={`Tradução da Bíblia: ${VERSIONS.find((item) => item.id === version)?.label}`}
+            aria-expanded={versionMenuOpen}
+            onClick={() => setVersionMenuOpen((open) => !open)}
+            className="flex h-10 items-center gap-1 rounded-xl px-2 text-sm font-bold text-gold hover:bg-secondary"
+          >
+            {VERSIONS.find((item) => item.id === version)?.label}
+            <ChevronDown className="h-3 w-3" />
+          </button>
+          {versionMenuOpen && (
+            <div
+              role="group"
+              aria-label="Escolha a tradução da Bíblia"
+              className="absolute left-0 top-full z-30 mt-1 w-44 overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-xl"
             >
-              {Array.from({ length: book.ch }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  {i + 1}
-                </option>
+              {VERSIONS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={version === item.id}
+                  disabled={Boolean(downloadController.current)}
+                  onClick={() => {
+                    setVersionMenuOpen(false);
+                    void selectTranslation(item.id);
+                  }}
+                  className={`flex min-h-10 w-full items-center justify-between rounded-lg px-3 text-left text-sm font-semibold disabled:opacity-50 ${version === item.id ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"}`}
+                >
+                  <span>{item.label}</span>
+                  {version === item.id && <Check className="h-4 w-4" />}
+                </button>
               ))}
-            </select>
-          </label>
-          <label>
-            <span className="mb-1 block text-xs text-muted-foreground">Versículo</span>
-            <select
-              aria-label="Versículo"
-              className={`${sel} w-full`}
-              value={selectedVerse}
-              onChange={(e) => {
-                setSelectedVerse(Number(e.target.value));
-                setShouldScrollToVerse(true);
-              }}
-            >
-              {verses.length ? (
-                verses.map((v) => (
-                  <option key={v.verse} value={v.verse}>
-                    {v.verse}
-                  </option>
-                ))
-              ) : (
-                <option value={1}>1</option>
-              )}
-            </select>
-          </label>
-          <div className="relative min-w-0">
-            <span className="mb-1 block text-xs text-muted-foreground">Tradução</span>
-            <button
-              type="button"
-              aria-label={`Tradução da Bíblia: ${VERSIONS.find((item) => item.id === version)?.label}`}
-              aria-expanded={versionMenuOpen}
-              onClick={() => setVersionMenuOpen((open) => !open)}
-              className={`${sel} flex w-full items-center justify-between gap-1 text-left font-semibold`}
-            >
-              <span className="truncate">
-                {VERSIONS.find((item) => item.id === version)?.label}
-              </span>
-              <ChevronDown className="h-3 w-3" />
-            </button>
-            {versionMenuOpen && (
-              <div
-                role="group"
-                aria-label="Escolha a tradução da Bíblia"
-                className="absolute right-0 top-full z-30 mt-1 w-40 overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-xl"
-              >
-                {VERSIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={version === item.id}
-                    disabled={Boolean(downloadController.current)}
-                    onClick={() => {
-                      setVersionMenuOpen(false);
-                      void selectTranslation(item.id);
-                    }}
-                    className={`flex min-h-10 w-full items-center justify-between rounded-lg px-3 text-left text-sm font-semibold disabled:opacity-50 ${version === item.id ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"}`}
-                  >
-                    <span>{item.label}</span>
-                    <span className="text-xs opacity-75">
-                      {version === item.id ? "Selecionada" : "Escolher"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
-      </section>
+        <div className="ml-auto">
+          <TextSizeControl size={textSize} />
+        </div>
+      </div>
+      <BookPicker
+        bookIdx={bookIdx}
+        hideTrigger
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onPick={(pickedBook, pickedChapter) => goTo(pickedBook, pickedChapter ?? 1)}
+      />
       {downloadDialog && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
@@ -622,118 +579,116 @@ function Biblia() {
           </section>
         </div>
       )}
-      <article className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
-        <header className="border-b border-border bg-hero px-5 py-5">
-          <h2 className="font-display text-4xl uppercase leading-none text-primary">
-            {book.pt} {chapter}
-          </h2>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            {status === "ok" ? (
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span>{verses.length} versículos</span>
-                <span aria-hidden="true">•</span>
-                <span className="rounded-md border border-gold px-2 py-0.5 font-bold text-gold">
-                  {loadedVersion}
-                </span>
-              </p>
-            ) : (
-              <span />
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              {status === "ok" && loadedKey && (
-                <ReadAloud
-                  id={`biblia:${loadedKey}`}
-                  resumeKey={`biblia:${bookIdx}:${chapter}`}
-                  playRequest={playRequest}
-                  resumeLabel={(i) =>
-                    i === 0 ? "início" : `versículo ${verses[i - 1]?.verse ?? i}`
-                  }
-                  label="Ouvir"
-                  items={[`${book.pt}, capítulo ${chapter}.`, ...verses.map((v) => v.text)]}
-                  from={selectedVerse > 1 ? selectedVerse : 0}
-                  describe={(i) =>
-                    i === 0
-                      ? `${book.pt} ${chapter}`
-                      : `${book.pt} ${chapter} · versículo ${verses[i - 1]?.verse ?? i} de ${verses.length}`
-                  }
-                  onItem={(i) => {
-                    const verse = i ? (verses[i - 1]?.verse ?? null) : null;
-                    setSpeakingVerse(verse);
-                    if (verse)
-                      document
-                        .getElementById(`vers-${verse}`)
-                        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  }}
-                  onEnd={() => {
-                    const lastChapter = bookIdx === BOOKS.length - 1 && chapter === book.ch;
-                    // In a plan, stop after the day's last chapter instead of starting tomorrow's.
-                    const endOfDay = today && pos === today.refs.length - 1;
-                    if (lastChapter || endOfDay) return;
-                    setContinueAfter(loadedKey);
-                    next();
-                  }}
-                  autoPlay={continueAfter !== null && loadedKey !== continueAfter}
-                  autoPlayFrom={continueVerse ? nearestVerseItem(verses, continueVerse) : 0}
-                  onAutoPlayed={() => {
-                    setContinueAfter(null);
-                    setContinueVerse(null);
-                  }}
-                />
-              )}
-              <TextSizeControl size={textSize} />
-            </div>
-          </div>
-        </header>
-        {status === "loading" && <p className="text-muted-foreground">Carregando…</p>}
+      <article className="pb-28">
+        <h2 className="mt-5 font-display text-5xl uppercase leading-none text-primary">
+          {book.pt} {chapter}
+        </h2>
+        {status === "ok" && (
+          <p className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+            <span>{verses.length} versículos</span>
+            <span aria-hidden="true">•</span>
+            <span className="font-bold text-gold">{loadedVersion}</span>
+          </p>
+        )}
+        {status === "ok" && loadedKey && (
+          <ReadAloud
+            nav={{
+              title: `${book.pt} ${chapter}`,
+              onPrev: prev,
+              onNext: next,
+              onPick: () => setPickerOpen(true),
+            }}
+            id={`biblia:${loadedKey}`}
+            resumeKey={`biblia:${bookIdx}:${chapter}`}
+            playRequest={playRequest}
+            resumeLabel={(i) => (i === 0 ? "início" : `versículo ${verses[i - 1]?.verse ?? i}`)}
+            label="Ouvir"
+            items={[`${book.pt}, capítulo ${chapter}.`, ...verses.map((v) => v.text)]}
+            from={selectedVerse > 1 ? selectedVerse : 0}
+            describe={(i) =>
+              i === 0
+                ? `${book.pt} ${chapter}`
+                : `Versículo ${verses[i - 1]?.verse ?? i} de ${verses.length}`
+            }
+            onItem={(i) => {
+              const verse = i ? (verses[i - 1]?.verse ?? null) : null;
+              setSpeakingVerse(verse);
+              if (verse)
+                document
+                  .getElementById(`vers-${verse}`)
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }}
+            onEnd={() => {
+              const lastChapter = bookIdx === BOOKS.length - 1 && chapter === book.ch;
+              // In a plan, stop after the day's last chapter instead of starting tomorrow's.
+              const endOfDay = today && pos === today.refs.length - 1;
+              if (lastChapter || endOfDay) return;
+              setContinueAfter(loadedKey);
+              next();
+            }}
+            autoPlay={continueAfter !== null && loadedKey !== continueAfter}
+            autoPlayFrom={continueVerse ? nearestVerseItem(verses, continueVerse) : 0}
+            onAutoPlayed={() => {
+              setContinueAfter(null);
+              setContinueVerse(null);
+            }}
+          />
+        )}
+        {status === "loading" && <p className="mt-6 text-muted-foreground">Carregando…</p>}
         {status === "error" && (
-          <p role="status" className="p-4 text-sm text-muted-foreground">
+          <p role="status" className="mt-6 text-sm text-muted-foreground">
             {loadError}
           </p>
         )}
         {status === "ok" && (
-          <div className="px-4 py-3 sm:px-5" style={{ fontSize: `${textSize.scale}rem` }}>
-            <p className="pb-1 text-center text-xs text-muted-foreground">
+          <>
+            <p className="mt-4 text-xs text-muted-foreground">
               Toque num versículo para ouvir a partir dele.
             </p>
-            {verses.map((v, index) => (
-              <p
-                key={v.verse}
-                id={`vers-${v.verse}`}
-                role="button"
-                tabIndex={0}
-                aria-label={`Ouvir a partir do versículo ${v.verse}`}
-                onClick={() => setPlayRequest({ item: index + 1, nonce: Date.now() })}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setPlayRequest({ item: index + 1, nonce: Date.now() });
-                  }
-                }}
-                className={`grid cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-b border-border/50 py-3 transition-colors last:border-b-0 hover:bg-secondary/40 ${speakingVerse === v.verse ? "rounded-lg bg-primary/15 px-2 ring-1 ring-primary/40" : selectedVerse === v.verse ? "rounded-lg bg-gold/15 px-2" : ""}`}
-              >
-                <span className="pt-1 text-sm font-bold leading-none text-primary">{v.verse}</span>
-                <span className="font-serif-read text-[1.25em] leading-[1.6] text-foreground [overflow-wrap:anywhere]">
-                  {v.text}
-                </span>
-              </p>
-            ))}
-          </div>
+            {/* O capítulo corre como um texto só. Enquanto a voz lê, o versículo do momento
+                fica aceso e o resto recua — como numa Bíblia acompanhada com o dedo. */}
+            <div
+              className="mt-3 font-serif-read leading-[1.95] text-foreground [overflow-wrap:anywhere]"
+              style={{ fontSize: `${textSize.scale * 1.2}rem` }}
+            >
+              {verses.map((v, index) => {
+                const reading = speakingVerse === v.verse;
+                const dimmed = speakingVerse !== null && !reading;
+                return (
+                  <span
+                    key={v.verse}
+                    id={`vers-${v.verse}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Ouvir a partir do versículo ${v.verse}`}
+                    onClick={() => setPlayRequest({ item: index + 1, nonce: Date.now() })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setPlayRequest({ item: index + 1, nonce: Date.now() });
+                      }
+                    }}
+                    className={`cursor-pointer transition-colors duration-300 ${
+                      dimmed
+                        ? "text-muted-foreground/45"
+                        : selectedVerse > 1 && selectedVerse === v.verse && !reading
+                          ? "bg-gold/10 text-foreground"
+                          : "text-foreground"
+                    }`}
+                  >
+                    <sup
+                      className={`mr-0.5 align-super text-[0.6em] font-bold ${dimmed ? "text-muted-foreground/45" : "text-gold"}`}
+                    >
+                      {v.verse}
+                    </sup>
+                    {v.text}{" "}
+                  </span>
+                );
+              })}
+            </div>
+          </>
         )}
       </article>
-      <div className="mt-4 flex justify-between">
-        <button
-          onClick={prev}
-          className="flex items-center gap-1 rounded-lg bg-secondary px-4 py-2 text-sm text-foreground"
-        >
-          <ChevronLeft className="h-4 w-4" /> Anterior
-        </button>
-        <button
-          onClick={next}
-          className="flex items-center gap-1 rounded-lg bg-secondary px-4 py-2 text-sm text-foreground"
-        >
-          Próximo <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
     </Page>
   );
 }

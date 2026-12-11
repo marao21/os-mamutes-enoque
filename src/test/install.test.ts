@@ -55,6 +55,15 @@ describe("install instructions per device", () => {
     );
   });
 
+  it("never asks to install inside the app from the store", () => {
+    // A WebView do app traz "; wv)" no user agent, que fora dele significa
+    // "navegador de dentro do WhatsApp": no app instalado isso não vale.
+    expect(detectInstallPlatform({ userAgent: UA.androidWhatsAppWebView }, false, true)).toBe(
+      "installed",
+    );
+    expect(detectInstallPlatform({ userAgent: UA.androidChrome }, false, true)).toBe("installed");
+  });
+
   it("builds a link that opens the page in Chrome on Android", () => {
     expect(androidChromeIntent("https://os-mamutes.vercel.app/hinos?h=cantor")).toBe(
       "intent://os-mamutes.vercel.app/hinos?h=cantor#Intent;scheme=https;package=com.android.chrome;end",

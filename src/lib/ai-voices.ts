@@ -35,6 +35,14 @@ export const AI_VOICES: AiVoice[] = [
     note: "Voz de homem, mais calma",
     source: { base: PIPER_REPO, path: "pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx" },
   },
+  {
+    uri: "ai:pt_BR-jeff-medium",
+    id: "pt_BR-jeff-medium",
+    name: "Jeff",
+    sizeMb: 60,
+    note: "Voz de homem, jeito de conversa",
+    source: { base: PIPER_REPO, path: "pt/pt_BR/jeff/medium/pt_BR-jeff-medium.onnx" },
+  },
 ];
 
 /** The voice offered first, and the one used when no other was chosen. */

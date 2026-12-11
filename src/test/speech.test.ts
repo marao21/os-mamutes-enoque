@@ -262,6 +262,20 @@ describe("screen stays on while reading", () => {
     delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
   });
 
+  it("still reads inside the installed app, where the phone has no voice of its own", async () => {
+    // A WebView do Android não traz speechSynthesis: antes disso a barra "Ouvir"
+    // sumia inteira do app, junto com a voz de IA, que não depende dela.
+    Object.defineProperty(navigator, "storage", {
+      value: { getDirectory: async () => ({}) },
+      configurable: true,
+    });
+    vi.resetModules();
+    const speech = await import("@/lib/speech");
+    expect(speech.speechSupported()).toBe(false);
+    expect(speech.voiceReadingSupported()).toBe(true);
+    expect(() => speech.stopSpeech()).not.toThrow();
+  });
+
   it("keeps the screen on while reading and lets it sleep after pause or stop", async () => {
     const released = vi.fn(async () => {});
     const request = vi.fn(async () => ({ release: released, addEventListener: () => {} }));

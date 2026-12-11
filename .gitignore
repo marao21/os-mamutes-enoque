@@ -30,3 +30,23 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# App Android (Capacitor): tudo aqui é gerado por "npm run build:app" + "npx cap sync"
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+
+# Assinatura do app: a chave de publicação NUNCA entra no repositório
+*.keystore
+*.jks
+android/key.properties
+
+# Aplicativo de Windows (Electron): gerado por "npm run build:windows"
+desktop/node_modules/
+desktop/web/
+desktop/dist/
